@@ -1,0 +1,28 @@
+:root {
+  --color-pink: #f8d8de;
+  --color-burgundy: #80001f;
+  --color-white: #f1f1f1;
+  --color-ink: #2a1b1f;
+  --color-muted: #6f5960;
+
+  --font-base: "Poppins", sans-serif;
+  --font-accent: "League Spartan", sans-serif;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+
+  --shadow-soft: 0 12px 32px rgba(128, 0, 31, 0.08);
+
+  --bp-tablet: 768px;
+  --bp-laptop: 1024px;
+  --bp-desktop: 1440px;
+}

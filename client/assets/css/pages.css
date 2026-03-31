@@ -1,0 +1,52 @@
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.site-logo__mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-burgundy);
+  color: #fff;
+  font-family: var(--font-accent);
+}
+
+.site-logo small {
+  display: block;
+  color: var(--color-muted);
+}
+
+.hero__card {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-6);
+  border: 1px solid rgba(128, 0, 31, 0.12);
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.11em;
+  color: var(--color-burgundy);
+  font-weight: 600;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.faq-item {
+  margin-bottom: var(--space-3);
+  border: 1px solid rgba(128, 0, 31, 0.18);
+  border-radius: var(--radius-md);
+  background: #fff;
+  padding: var(--space-3);
+}

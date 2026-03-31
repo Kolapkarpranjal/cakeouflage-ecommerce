@@ -1,0 +1,1105 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Database;
+use App\Core\Env;
+use App\Core\Request;
+use App\Core\Response;
+use App\Services\AuthRateLimitService;
+use App\Services\PasswordResetService;
+use PDO;
+use Throwable;
+
+final class ApiController
+{
+    private const DEFAULT_PAGE_SIZE = 24;
+
+    public function health(): void
+    {
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'app' => Env::get('BAKERY_NAME', 'Cakeouflage'),
+                'timestamp' => date(DATE_ATOM),
+            ],
+        ]);
+    }
+
+    public function products(): void
+    {
+        $pdo = Database::getConnection();
+        $params = [];
+        $where = [
+            'p.deleted_at IS NULL',
+            "p.availability_status <> 'draft'",
+        ];
+
+        $search = trim((string)($_GET['q'] ?? ''));
+        if ($search !== '') {
+            $where[] = '(p.name LIKE :search OR p.short_description LIKE :search)';
+            $params['search'] = '%' . $search . '%';
+        }
+
+        $category = trim((string)($_GET['category'] ?? ''));
+        if ($category !== '') {
+            $where[] = 'c.slug = :category';
+            $params['category'] = $category;
+        }
+
+        $dietary = trim((string)($_GET['dietary'] ?? ''));
+        if ($dietary !== '') {
+            $where[] = 'p.dietary_tag = :dietary';
+            $params['dietary'] = $dietary;
+        }
+
+        $availability = trim((string)($_GET['availability'] ?? ''));
+        if ($availability !== '') {
+            $where[] = 'p.availability_status = :availability';
+            $params['availability'] = $availability;
+        }
+
+        $minPrice = filter_var($_GET['min_price'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($minPrice !== false && $minPrice !== null) {
+            $where[] = 'p.starting_price >= :min_price';
+            $params['min_price'] = $minPrice;
+        }
+
+        $maxPrice = filter_var($_GET['max_price'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($maxPrice !== false && $maxPrice !== null) {
+            $where[] = 'p.starting_price <= :max_price';
+            $params['max_price'] = $maxPrice;
+        }
+
+        $sort = (string)($_GET['sort'] ?? 'latest');
+        $sortSql = match ($sort) {
+            'price_asc' => 'p.starting_price ASC',
+            'price_desc' => 'p.starting_price DESC',
+            'popular' => 'p.is_bestseller DESC, p.review_count DESC',
+            default => 'p.created_at DESC',
+        };
+
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $limit = (int)($_GET['limit'] ?? self::DEFAULT_PAGE_SIZE);
+        $limit = min(max($limit, 1), 60);
+        $offset = ($page - 1) * $limit;
+
+        $whereSql = implode(' AND ', $where);
+
+        $countSql = "SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.collection_category_id WHERE {$whereSql}";
+        $countStmt = $pdo->prepare($countSql);
+        foreach ($params as $key => $value) {
+            $countStmt->bindValue(':' . $key, $value);
+        }
+        $countStmt->execute();
+        $total = (int)$countStmt->fetchColumn();
+
+        $sql = "
+            SELECT
+                p.id,
+                p.name,
+                p.slug,
+                p.short_description,
+                p.starting_price,
+                p.featured_image,
+                p.availability_status,
+                p.dietary_tag,
+                p.is_bestseller,
+                c.name AS category_name,
+                c.slug AS category_slug,
+                v.id AS default_variant_id,
+                v.variant_label AS default_variant_label
+            FROM products p
+            JOIN categories c ON c.id = p.collection_category_id
+            LEFT JOIN product_variants v ON v.product_id = p.id AND v.is_default = 1
+            WHERE {$whereSql}
+            ORDER BY {$sortSql}
+            LIMIT :limit OFFSET :offset
+        ";
+
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'items' => $rows,
+                'count' => count($rows),
+                'total' => $total,
+                'page' => $page,
+                'limit' => $limit,
+            ],
+        ]);
+    }
+
+    public function product(string $slug): void
+    {
+        $pdo = Database::getConnection();
+
+        $stmt = $pdo->prepare(
+            "
+            SELECT
+                p.*,
+                c.name AS category_name,
+                c.slug AS category_slug
+            FROM products p
+            JOIN categories c ON c.id = p.collection_category_id
+            WHERE p.slug = :slug
+              AND p.deleted_at IS NULL
+              AND p.availability_status <> 'draft'
+            LIMIT 1
+            "
+        );
+        $stmt->execute(['slug' => $slug]);
+        $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            Response::json([
+                'success' => false,
+                'message' => 'Product not found',
+            ], 404);
+            return;
+        }
+
+        $variantStmt = $pdo->prepare(
+            'SELECT id, variant_label, weight_or_size, flavor, price, discount_price, stock_quantity, is_default
+             FROM product_variants
+             WHERE product_id = :product_id AND is_active = 1
+             ORDER BY price ASC'
+        );
+        $variantStmt->execute(['product_id' => $product['id']]);
+        $variants = $variantStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $imageStmt = $pdo->prepare(
+            'SELECT id, image_url, alt_text, sort_order
+             FROM product_images
+             WHERE product_id = :product_id
+             ORDER BY sort_order ASC'
+        );
+        $imageStmt->execute(['product_id' => $product['id']]);
+        $images = $imageStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $relatedStmt = $pdo->prepare(
+            'SELECT id, name, slug, starting_price, featured_image
+             FROM products
+             WHERE collection_category_id = :category_id
+               AND id <> :product_id
+               AND deleted_at IS NULL
+               AND availability_status <> "draft"
+             ORDER BY is_bestseller DESC, created_at DESC
+             LIMIT 4'
+        );
+        $relatedStmt->execute([
+            'category_id' => $product['collection_category_id'],
+            'product_id' => $product['id'],
+        ]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'product' => $product,
+                'variants' => $variants,
+                'images' => $images,
+                'related_products' => $relatedStmt->fetchAll(PDO::FETCH_ASSOC),
+            ],
+        ]);
+    }
+
+    public function categories(): void
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->query(
+            "SELECT id, name, slug, category_type
+             FROM categories
+             WHERE parent_id IS NULL AND is_active = 1 AND deleted_at IS NULL
+             ORDER BY sort_order ASC, name ASC"
+        );
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [],
+            ],
+        ]);
+    }
+
+    public function courses(): void
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->query(
+            'SELECT id, title, slug, short_description, mode, fee_amount, image_url
+             FROM courses
+             WHERE is_active = 1
+             ORDER BY created_at DESC'
+        );
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [],
+            ],
+        ]);
+    }
+
+    public function authRegister(): void
+    {
+        $input = $this->readJsonInput();
+        $name = trim((string)($input['full_name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+
+        if ($name === '' || $email === '' || $phone === '' || strlen($password) < 8) {
+            Response::json(['success' => false, 'message' => 'Invalid registration input'], 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $exists = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+        $exists->execute(['email' => $email]);
+        if ($exists->fetch()) {
+            Response::json(['success' => false, 'message' => 'Email already registered'], 409);
+            return;
+        }
+
+        $hash = password_hash($password, PASSWORD_BCRYPT);
+        $stmt = $pdo->prepare(
+            'INSERT INTO users (full_name, email, phone, password_hash, role)
+             VALUES (:full_name, :email, :phone, :password_hash, "customer")'
+        );
+        $stmt->execute([
+            'full_name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'password_hash' => $hash,
+        ]);
+
+        $_SESSION['user_id'] = (int)$pdo->lastInsertId();
+        $_SESSION['user_role'] = 'customer';
+
+        Response::json(['success' => true, 'message' => 'Registration successful']);
+    }
+
+    public function authLogin(): void
+    {
+        $input = $this->readJsonInput();
+        $email = trim((string)($input['email'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+
+        if ($email === '' || $password === '') {
+            Response::json(['success' => false, 'message' => 'Email and password are required'], 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $rateLimiter = new AuthRateLimitService();
+        $bucketKey = $this->buildRateLimitBucket('customer-login', $email);
+        if ($rateLimiter->isBlocked($pdo, 'customer_login', $bucketKey)) {
+            Response::json(['success' => false, 'message' => 'Too many login attempts. Please try again later.'], 429);
+            return;
+        }
+
+        $stmt = $pdo->prepare('SELECT id, full_name, email, role, password_hash FROM users WHERE email = :email LIMIT 1');
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+            $rateLimiter->hit($pdo, 'customer_login', $bucketKey, 6, 20);
+            Response::json(['success' => false, 'message' => 'Invalid credentials'], 401);
+            return;
+        }
+
+        $rateLimiter->clear($pdo, 'customer_login', $bucketKey);
+
+        $_SESSION['user_id'] = (int)$user['id'];
+        $_SESSION['user_role'] = (string)$user['role'];
+
+        $updateStmt = $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = :id');
+        $updateStmt->execute(['id' => $user['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'Login successful',
+            'data' => ['user' => [
+                'id' => (int)$user['id'],
+                'full_name' => (string)$user['full_name'],
+                'email' => (string)$user['email'],
+                'role' => (string)$user['role'],
+            ]],
+        ]);
+    }
+
+    public function authForgotPassword(): void
+    {
+        $input = $this->readJsonInput();
+        $email = trim((string)($input['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::json(['success' => false, 'message' => 'Valid email is required'], 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $rateLimiter = new AuthRateLimitService();
+        $bucketKey = $this->buildRateLimitBucket('forgot-password', $email);
+        if ($rateLimiter->isBlocked($pdo, 'forgot_password', $bucketKey)) {
+            Response::json(['success' => false, 'message' => 'Too many reset attempts. Please try again later.'], 429);
+            return;
+        }
+
+        $stmt = $pdo->prepare('SELECT id, full_name, email FROM users WHERE email = :email AND deleted_at IS NULL LIMIT 1');
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            $rateLimiter->hit($pdo, 'forgot_password', $bucketKey, 5, 30);
+            Response::json(['success' => true, 'message' => 'If the account exists, a reset link has been queued']);
+            return;
+        }
+
+        $service = new PasswordResetService();
+        $token = $service->createToken($pdo, (int)$user['id'], (string)$user['email']);
+        $resetUrl = rtrim((string)(Env::get('APP_URL', 'http://localhost:8000') ?? 'http://localhost:8000'), '/') . '/reset-password?email=' . rawurlencode($email) . '&token=' . rawurlencode($token['token']);
+
+        $logStmt = $pdo->prepare('INSERT INTO communication_logs (user_id, channel, event_key, recipient, status, payload_json) VALUES (:user_id, "email", "password_reset", :recipient, "queued", :payload_json)');
+        $logStmt->execute([
+            'user_id' => (int)$user['id'],
+            'recipient' => (string)$user['email'],
+            'payload_json' => json_encode([
+                'customer_name' => (string)$user['full_name'],
+                'reset_url' => $resetUrl,
+                'subject' => 'Reset your Cakeouflage password',
+                'body_template' => 'Hello {{customer_name}}, use this secure link to reset your password: {{reset_url}}',
+            ], JSON_UNESCAPED_SLASHES),
+        ]);
+        $logId = (int)$pdo->lastInsertId();
+
+        $queueStmt = $pdo->prepare('INSERT INTO communication_queue (communication_log_id, channel, payload_json) VALUES (:communication_log_id, "email", :payload_json)');
+        $queueStmt->execute([
+            'communication_log_id' => $logId,
+            'payload_json' => json_encode(['log_id' => $logId], JSON_UNESCAPED_SLASHES),
+        ]);
+
+        $jobStmt = $pdo->prepare('INSERT INTO queue_jobs (job_type, payload_json, status, available_at, attempts) VALUES ("send_communication", :payload_json, "queued", NOW(), 0)');
+        $jobStmt->execute([
+            'payload_json' => json_encode(['log_id' => $logId, 'channel' => 'email', 'event_key' => 'password_reset', 'recipient' => (string)$user['email']], JSON_UNESCAPED_SLASHES),
+        ]);
+
+        $rateLimiter->clear($pdo, 'forgot_password', $bucketKey);
+        Response::json(['success' => true, 'message' => 'If the account exists, a reset link has been queued']);
+    }
+
+    public function authResetPassword(): void
+    {
+        $input = $this->readJsonInput();
+        $email = trim((string)($input['email'] ?? ''));
+        $token = trim((string)($input['token'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+        if ($email === '' || $token === '' || strlen($password) < 8) {
+            Response::json(['success' => false, 'message' => 'email, token, and password are required'], 422);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $rateLimiter = new AuthRateLimitService();
+        $bucketKey = $this->buildRateLimitBucket('reset-password', $email);
+        if ($rateLimiter->isBlocked($pdo, 'reset_password', $bucketKey)) {
+            Response::json(['success' => false, 'message' => 'Too many reset attempts. Please try again later.'], 429);
+            return;
+        }
+
+        $service = new PasswordResetService();
+        $ok = $service->consume($pdo, $email, $token, $password);
+        if (!$ok) {
+            $rateLimiter->hit($pdo, 'reset_password', $bucketKey, 5, 30);
+            Response::json(['success' => false, 'message' => 'Invalid or expired reset token'], 422);
+            return;
+        }
+
+        $rateLimiter->clear($pdo, 'reset_password', $bucketKey);
+        Response::json(['success' => true, 'message' => 'Password reset successful']);
+    }
+
+    public function authMe(): void
+    {
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+        if ($userId <= 0) {
+            Response::json(['success' => false, 'message' => 'Not authenticated'], 401);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare('SELECT id, full_name, email, phone, role FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            Response::json(['success' => false, 'message' => 'User not found'], 404);
+            return;
+        }
+
+        Response::json(['success' => true, 'message' => 'ok', 'data' => ['user' => $user]]);
+    }
+
+    public function authLogout(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'] ?? '', (bool)$params['secure'], (bool)$params['httponly']);
+        }
+        session_destroy();
+
+        Response::json(['success' => true, 'message' => 'Logged out']);
+    }
+
+    public function cartGet(): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        Response::json(['success' => true, 'message' => 'ok', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+    }
+
+    public function cartAddItem(): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $input = $this->readJsonInput();
+
+        $productId = (int)($input['product_id'] ?? 0);
+        $variantId = isset($input['variant_id']) ? (int)$input['variant_id'] : 0;
+        $quantity = max(1, (int)($input['quantity'] ?? 1));
+
+        if ($productId <= 0) {
+            Response::json(['success' => false, 'message' => 'product_id is required'], 422);
+            return;
+        }
+
+        $productStmt = $pdo->prepare('SELECT id, availability_status FROM products WHERE id = :id AND deleted_at IS NULL LIMIT 1');
+        $productStmt->execute(['id' => $productId]);
+        $product = $productStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$product || (string)$product['availability_status'] === 'out_of_stock') {
+            Response::json(['success' => false, 'message' => 'Product unavailable'], 422);
+            return;
+        }
+
+        if ($variantId <= 0) {
+            $defaultVariantStmt = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = :product_id AND is_default = 1 AND is_active = 1 LIMIT 1');
+            $defaultVariantStmt->execute(['product_id' => $productId]);
+            $variantId = (int)($defaultVariantStmt->fetchColumn() ?: 0);
+        }
+
+        if ($variantId <= 0) {
+            Response::json(['success' => false, 'message' => 'A valid variant is required'], 422);
+            return;
+        }
+
+        $variantStmt = $pdo->prepare('SELECT id, product_id, price, discount_price FROM product_variants WHERE id = :id AND is_active = 1 LIMIT 1');
+        $variantStmt->execute(['id' => $variantId]);
+        $variant = $variantStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$variant || (int)$variant['product_id'] !== $productId) {
+            Response::json(['success' => false, 'message' => 'Invalid variant'], 422);
+            return;
+        }
+
+        $unitPrice = (float)($variant['discount_price'] ?? 0) > 0 ? (float)$variant['discount_price'] : (float)$variant['price'];
+
+        $existingStmt = $pdo->prepare('SELECT id, quantity FROM cart_items WHERE cart_id = :cart_id AND product_id = :product_id AND variant_id = :variant_id LIMIT 1');
+        $existingStmt->execute([
+            'cart_id' => $cartId,
+            'product_id' => $productId,
+            'variant_id' => $variantId,
+        ]);
+        $existing = $existingStmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($existing) {
+            $newQty = (int)$existing['quantity'] + $quantity;
+            $updateStmt = $pdo->prepare('UPDATE cart_items SET quantity = :quantity, unit_price = :unit_price, line_total = :line_total, updated_at = NOW() WHERE id = :id');
+            $updateStmt->execute([
+                'quantity' => $newQty,
+                'unit_price' => $unitPrice,
+                'line_total' => round($unitPrice * $newQty, 2),
+                'id' => $existing['id'],
+            ]);
+        } else {
+            $insertStmt = $pdo->prepare('INSERT INTO cart_items (cart_id, product_id, variant_id, quantity, unit_price, line_total) VALUES (:cart_id, :product_id, :variant_id, :quantity, :unit_price, :line_total)');
+            $insertStmt->execute([
+                'cart_id' => $cartId,
+                'product_id' => $productId,
+                'variant_id' => $variantId,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'line_total' => round($unitPrice * $quantity, 2),
+            ]);
+        }
+
+        Response::json(['success' => true, 'message' => 'Item added to cart', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+    }
+
+    public function cartUpdateItem(string $itemId): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $input = $this->readJsonInput();
+        $quantity = max(1, (int)($input['quantity'] ?? 1));
+
+        $stmt = $pdo->prepare('SELECT id, unit_price FROM cart_items WHERE id = :id AND cart_id = :cart_id LIMIT 1');
+        $stmt->execute(['id' => (int)$itemId, 'cart_id' => $cartId]);
+        $item = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$item) {
+            Response::json(['success' => false, 'message' => 'Cart item not found'], 404);
+            return;
+        }
+
+        $updateStmt = $pdo->prepare('UPDATE cart_items SET quantity = :quantity, line_total = :line_total, updated_at = NOW() WHERE id = :id');
+        $updateStmt->execute([
+            'quantity' => $quantity,
+            'line_total' => round((float)$item['unit_price'] * $quantity, 2),
+            'id' => (int)$itemId,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Cart item updated', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+    }
+
+    public function cartDeleteItem(string $itemId): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $stmt = $pdo->prepare('DELETE FROM cart_items WHERE id = :id AND cart_id = :cart_id');
+        $stmt->execute(['id' => (int)$itemId, 'cart_id' => $cartId]);
+
+        Response::json(['success' => true, 'message' => 'Item removed', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+    }
+
+    public function cartApplyCoupon(): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $input = $this->readJsonInput();
+        $code = strtoupper(trim((string)($input['code'] ?? '')));
+
+        if ($code === '') {
+            unset($_SESSION['applied_coupon']);
+            Response::json(['success' => true, 'message' => 'Coupon cleared', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            "SELECT * FROM coupons
+             WHERE code = :code
+               AND is_active = 1
+               AND (starts_at IS NULL OR starts_at <= NOW())
+               AND (ends_at IS NULL OR ends_at >= NOW())
+             LIMIT 1"
+        );
+        $stmt->execute(['code' => $code]);
+        $coupon = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$coupon) {
+            Response::json(['success' => false, 'message' => 'Invalid or expired coupon'], 422);
+            return;
+        }
+
+        $_SESSION['applied_coupon'] = [
+            'id' => (int)$coupon['id'],
+            'code' => (string)$coupon['code'],
+        ];
+
+        Response::json(['success' => true, 'message' => 'Coupon applied', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+    }
+
+    public function fulfilmentByPincode(string $postalCode): void
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare('SELECT * FROM delivery_pincodes WHERE postal_code = :postal_code LIMIT 1');
+        $stmt->execute(['postal_code' => $postalCode]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            Response::json(['success' => false, 'message' => 'Pincode not configured'], 404);
+            return;
+        }
+
+        $distance = (float)$row['approx_distance_km'];
+        $slabStmt = $pdo->prepare('SELECT * FROM delivery_distance_slabs WHERE :distance >= min_km AND :distance <= max_km LIMIT 1');
+        $slabStmt->execute(['distance' => $distance]);
+        $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+
+        $deliveryFee = ($slab && (int)$slab['is_available'] === 1) ? (float)$slab['delivery_fee'] : 0.0;
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'postal_code' => $row['postal_code'],
+                'area_name' => $row['area_name'],
+                'distance_km' => $distance,
+                'is_serviceable' => (int)$row['is_serviceable'] === 1,
+                'requires_manual_approval' => (int)$row['requires_manual_approval'] === 1,
+                'delivery_fee' => $deliveryFee,
+                'slab' => $slab ?: null,
+            ],
+        ]);
+    }
+
+    public function fulfilmentSlots(): void
+    {
+        $mode = (string)($_GET['mode'] ?? 'delivery');
+        $sameDay = (int)($_GET['same_day'] ?? 0);
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT id, slot_label, start_time, end_time, fulfilment_mode, is_same_day_allowed
+             FROM delivery_time_slots
+             WHERE is_active = 1
+               AND (fulfilment_mode = :mode OR fulfilment_mode = "both")
+               AND (:same_day = 0 OR is_same_day_allowed = 1)
+             ORDER BY sort_order ASC'
+        );
+        $stmt->execute(['mode' => $mode, 'same_day' => $sameDay]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function checkoutPreview(): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $input = $this->readJsonInput();
+
+        $fulfilmentMode = (string)($input['fulfilment_mode'] ?? 'delivery');
+        $postalCode = trim((string)($input['postal_code'] ?? ''));
+
+        $cart = $this->buildCartResponse($pdo, $cartId);
+        if ((int)$cart['item_count'] <= 0) {
+            Response::json(['success' => false, 'message' => 'Cart is empty'], 422);
+            return;
+        }
+
+        $deliveryFee = 0.0;
+        $distanceKm = null;
+
+        if ($fulfilmentMode === 'delivery' || $fulfilmentMode === 'custom_delivery') {
+            if ($postalCode === '') {
+                Response::json(['success' => false, 'message' => 'postal_code is required for delivery'], 422);
+                return;
+            }
+
+            $pinStmt = $pdo->prepare('SELECT * FROM delivery_pincodes WHERE postal_code = :postal_code LIMIT 1');
+            $pinStmt->execute(['postal_code' => $postalCode]);
+            $pin = $pinStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$pin || (int)$pin['is_serviceable'] !== 1) {
+                Response::json(['success' => false, 'message' => 'Delivery unavailable for this pincode'], 422);
+                return;
+            }
+
+            $distanceKm = (float)$pin['approx_distance_km'];
+            $slabStmt = $pdo->prepare('SELECT * FROM delivery_distance_slabs WHERE :distance >= min_km AND :distance <= max_km LIMIT 1');
+            $slabStmt->execute(['distance' => $distanceKm]);
+            $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$slab || (int)$slab['is_available'] !== 1) {
+                Response::json(['success' => false, 'message' => 'Delivery outside service radius unless manually approved'], 422);
+                return;
+            }
+
+            $deliveryFee = (float)$slab['delivery_fee'];
+        }
+
+        $grandTotal = round((float)$cart['subtotal'] - (float)$cart['discount_total'] + $deliveryFee, 2);
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'cart' => $cart,
+                'fulfilment_mode' => $fulfilmentMode,
+                'delivery_fee' => $deliveryFee,
+                'distance_km' => $distanceKm,
+                'grand_total' => $grandTotal,
+            ],
+        ]);
+    }
+
+    public function placeOrder(): void
+    {
+        $pdo = Database::getConnection();
+        $cartId = $this->getOrCreateCartId($pdo);
+        $input = $this->readJsonInput();
+
+        $customerName = trim((string)($input['customer_name'] ?? ''));
+        $customerEmail = trim((string)($input['customer_email'] ?? ''));
+        $customerPhone = trim((string)($input['customer_phone'] ?? ''));
+        $fulfilmentMode = (string)($input['fulfilment_mode'] ?? 'delivery');
+        $paymentMethod = (string)($input['payment_method'] ?? 'upi_manual');
+        $postalCode = trim((string)($input['postal_code'] ?? ''));
+
+        if ($customerName === '' || $customerEmail === '' || $customerPhone === '') {
+            Response::json(['success' => false, 'message' => 'Customer details are required'], 422);
+            return;
+        }
+
+        $previewInput = [
+            'fulfilment_mode' => $fulfilmentMode,
+            'postal_code' => $postalCode,
+        ];
+        $preview = $this->buildCheckoutPreview($pdo, $cartId, $previewInput);
+        if (!$preview['ok']) {
+            Response::json(['success' => false, 'message' => (string)$preview['message']], 422);
+            return;
+        }
+
+        $cart = $this->buildCartResponse($pdo, $cartId);
+        $items = $cart['items'];
+        if (count($items) === 0) {
+            Response::json(['success' => false, 'message' => 'Cart is empty'], 422);
+            return;
+        }
+
+        $orderNumber = $this->generateOrderNumber('CKF');
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+
+        try {
+            $pdo->beginTransaction();
+
+            $orderStmt = $pdo->prepare(
+                'INSERT INTO orders (
+                    order_number, user_id, customer_name, customer_email, customer_phone,
+                    fulfilment_mode, order_status, payment_status, payment_method,
+                    delivery_postal_code, delivery_distance_km, delivery_fee,
+                    subtotal, discount_total, tax_total, grand_total
+                ) VALUES (
+                    :order_number, :user_id, :customer_name, :customer_email, :customer_phone,
+                    :fulfilment_mode, "pending", "pending", :payment_method,
+                    :delivery_postal_code, :delivery_distance_km, :delivery_fee,
+                    :subtotal, :discount_total, 0, :grand_total
+                )'
+            );
+            $orderStmt->execute([
+                'order_number' => $orderNumber,
+                'user_id' => $userId > 0 ? $userId : null,
+                'customer_name' => $customerName,
+                'customer_email' => $customerEmail,
+                'customer_phone' => $customerPhone,
+                'fulfilment_mode' => $fulfilmentMode,
+                'payment_method' => $paymentMethod,
+                'delivery_postal_code' => $postalCode !== '' ? $postalCode : null,
+                'delivery_distance_km' => $preview['distance_km'],
+                'delivery_fee' => $preview['delivery_fee'],
+                'subtotal' => $cart['subtotal'],
+                'discount_total' => $cart['discount_total'],
+                'grand_total' => $preview['grand_total'],
+            ]);
+            $orderId = (int)$pdo->lastInsertId();
+
+            $itemStmt = $pdo->prepare(
+                'INSERT INTO order_items (
+                    order_id, product_id, variant_id, product_name_snapshot, variant_snapshot,
+                    unit_price, quantity, line_total, customisation_note
+                ) VALUES (
+                    :order_id, :product_id, :variant_id, :product_name_snapshot, :variant_snapshot,
+                    :unit_price, :quantity, :line_total, :customisation_note
+                )'
+            );
+
+            foreach ($items as $item) {
+                $itemStmt->execute([
+                    'order_id' => $orderId,
+                    'product_id' => $item['product_id'],
+                    'variant_id' => $item['variant_id'],
+                    'product_name_snapshot' => $item['product_name'],
+                    'variant_snapshot' => $item['variant_label'],
+                    'unit_price' => $item['unit_price'],
+                    'quantity' => $item['quantity'],
+                    'line_total' => $item['line_total'],
+                    'customisation_note' => null,
+                ]);
+            }
+
+            $clearStmt = $pdo->prepare('DELETE FROM cart_items WHERE cart_id = :cart_id');
+            $clearStmt->execute(['cart_id' => $cartId]);
+            unset($_SESSION['applied_coupon']);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Failed to place order', 'details' => $e->getMessage()], 500);
+            return;
+        }
+
+        Response::json([
+            'success' => true,
+            'message' => 'Order placed successfully',
+            'data' => [
+                'order_number' => $orderNumber,
+                'grand_total' => $preview['grand_total'],
+            ],
+        ], 201);
+    }
+
+    public function b2bInquiry(): void
+    {
+        $pdo = Database::getConnection();
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $message = trim((string)($input['message'] ?? ''));
+
+        if ($name === '' || $email === '' || $phone === '') {
+            Response::json(['success' => false, 'message' => 'name, email and phone are required'], 422);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+             VALUES ("b2b_registration", :name, :email, :phone, :message)'
+        );
+        $stmt->execute([
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'message' => $message,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'B2B enquiry submitted'], 201);
+    }
+
+    public function b2bQuoteRequest(): void
+    {
+        $pdo = Database::getConnection();
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $eventType = trim((string)($input['event_type'] ?? ''));
+        $items = is_array($input['items'] ?? null) ? $input['items'] : [];
+
+        if ($name === '' || $email === '' || $phone === '' || count($items) === 0) {
+            Response::json(['success' => false, 'message' => 'Quote requires contact details and at least one item'], 422);
+            return;
+        }
+
+        $message = json_encode([
+            'event_type' => $eventType,
+            'fulfilment_mode' => $input['fulfilment_mode'] ?? 'delivery',
+            'scheduled_date' => $input['scheduled_date'] ?? null,
+            'items' => $items,
+        ], JSON_UNESCAPED_SLASHES);
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+             VALUES ("quote_request", :name, :email, :phone, :message)'
+        );
+        $stmt->execute([
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'message' => $message,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Quote request submitted'], 201);
+    }
+
+    public function adminDashboardSummary(): void
+    {
+        $adminId = (int)($_SESSION['admin_id'] ?? 0);
+        if ($adminId <= 0) {
+            Response::json(['success' => false, 'message' => 'Admin authentication required'], 401);
+            return;
+        }
+
+        $pdo = Database::getConnection();
+
+        $summary = [
+            'orders_total' => (int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn(),
+            'revenue_total' => (float)$pdo->query('SELECT COALESCE(SUM(grand_total),0) FROM orders WHERE payment_status = "paid"')->fetchColumn(),
+            'customers_total' => (int)$pdo->query('SELECT COUNT(*) FROM users WHERE role = "customer"')->fetchColumn(),
+            'products_total' => (int)$pdo->query('SELECT COUNT(*) FROM products WHERE deleted_at IS NULL')->fetchColumn(),
+            'b2b_accounts_total' => (int)$pdo->query('SELECT COUNT(*) FROM b2b_accounts')->fetchColumn(),
+            'pending_quotes' => (int)$pdo->query('SELECT COUNT(*) FROM inquiries WHERE inquiry_type = "quote_request" AND status = "new"')->fetchColumn(),
+        ];
+
+        Response::json(['success' => true, 'message' => 'ok', 'data' => $summary]);
+    }
+
+    /** @return array<string, mixed> */
+    private function readJsonInput(): array
+    {
+        return Request::json();
+    }
+
+    private function buildRateLimitBucket(string $scope, string $identifier): string
+    {
+        $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        return strtolower($scope . '|' . trim($identifier) . '|' . $ip);
+    }
+
+    private function getOrCreateCartId(PDO $pdo): int
+    {
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+        $sessionId = session_id();
+
+        if ($userId > 0) {
+            $stmt = $pdo->prepare('SELECT id FROM carts WHERE user_id = :user_id LIMIT 1');
+            $stmt->execute(['user_id' => $userId]);
+            $existingId = (int)($stmt->fetchColumn() ?: 0);
+            if ($existingId > 0) {
+                return $existingId;
+            }
+
+            $insert = $pdo->prepare('INSERT INTO carts (user_id, session_id) VALUES (:user_id, :session_id)');
+            $insert->execute(['user_id' => $userId, 'session_id' => $sessionId]);
+            return (int)$pdo->lastInsertId();
+        }
+
+        $stmt = $pdo->prepare('SELECT id FROM carts WHERE session_id = :session_id AND user_id IS NULL LIMIT 1');
+        $stmt->execute(['session_id' => $sessionId]);
+        $existingId = (int)($stmt->fetchColumn() ?: 0);
+        if ($existingId > 0) {
+            return $existingId;
+        }
+
+        $insert = $pdo->prepare('INSERT INTO carts (session_id) VALUES (:session_id)');
+        $insert->execute(['session_id' => $sessionId]);
+        return (int)$pdo->lastInsertId();
+    }
+
+    /** @return array<string, mixed> */
+    private function buildCartResponse(PDO $pdo, int $cartId): array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT
+                ci.id,
+                ci.product_id,
+                ci.variant_id,
+                ci.quantity,
+                ci.unit_price,
+                ci.line_total,
+                p.name AS product_name,
+                p.slug AS product_slug,
+                p.featured_image,
+                pv.variant_label
+             FROM cart_items ci
+             JOIN products p ON p.id = ci.product_id
+             LEFT JOIN product_variants pv ON pv.id = ci.variant_id
+             WHERE ci.cart_id = :cart_id
+             ORDER BY ci.created_at DESC'
+        );
+        $stmt->execute(['cart_id' => $cartId]);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $subtotal = 0.0;
+        $itemCount = 0;
+        foreach ($items as $item) {
+            $subtotal += (float)$item['line_total'];
+            $itemCount += (int)$item['quantity'];
+        }
+
+        $discountTotal = 0.0;
+        $couponData = null;
+        $couponSession = $_SESSION['applied_coupon'] ?? null;
+        if (is_array($couponSession) && isset($couponSession['id'])) {
+            $couponStmt = $pdo->prepare('SELECT * FROM coupons WHERE id = :id LIMIT 1');
+            $couponStmt->execute(['id' => (int)$couponSession['id']]);
+            $coupon = $couponStmt->fetch(PDO::FETCH_ASSOC);
+            if ($coupon && (int)$coupon['is_active'] === 1) {
+                $minOrder = $coupon['min_order_amount'] !== null ? (float)$coupon['min_order_amount'] : 0.0;
+                if ($subtotal >= $minOrder) {
+                    if ((string)$coupon['discount_type'] === 'percentage') {
+                        $discountTotal = round($subtotal * ((float)$coupon['discount_value'] / 100), 2);
+                        if ($coupon['max_discount'] !== null) {
+                            $discountTotal = min($discountTotal, (float)$coupon['max_discount']);
+                        }
+                    } else {
+                        $discountTotal = min($subtotal, (float)$coupon['discount_value']);
+                    }
+                    $couponData = [
+                        'code' => (string)$coupon['code'],
+                        'discount_type' => (string)$coupon['discount_type'],
+                        'discount_value' => (float)$coupon['discount_value'],
+                    ];
+                }
+            }
+        }
+
+        $grandTotal = round(max(0.0, $subtotal - $discountTotal), 2);
+
+        return [
+            'cart_id' => $cartId,
+            'item_count' => $itemCount,
+            'items' => $items,
+            'subtotal' => round($subtotal, 2),
+            'discount_total' => $discountTotal,
+            'grand_total' => $grandTotal,
+            'coupon' => $couponData,
+        ];
+    }
+
+    /** @param array<string, mixed> $input
+     *  @return array<string, mixed>
+     */
+    private function buildCheckoutPreview(PDO $pdo, int $cartId, array $input): array
+    {
+        $fulfilmentMode = (string)($input['fulfilment_mode'] ?? 'delivery');
+        $postalCode = trim((string)($input['postal_code'] ?? ''));
+        $cart = $this->buildCartResponse($pdo, $cartId);
+
+        if ((int)$cart['item_count'] <= 0) {
+            return ['ok' => false, 'message' => 'Cart is empty'];
+        }
+
+        $deliveryFee = 0.0;
+        $distanceKm = null;
+
+        if ($fulfilmentMode === 'delivery' || $fulfilmentMode === 'custom_delivery') {
+            if ($postalCode === '') {
+                return ['ok' => false, 'message' => 'postal_code is required for delivery'];
+            }
+
+            $pinStmt = $pdo->prepare('SELECT * FROM delivery_pincodes WHERE postal_code = :postal_code LIMIT 1');
+            $pinStmt->execute(['postal_code' => $postalCode]);
+            $pin = $pinStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$pin || (int)$pin['is_serviceable'] !== 1) {
+                return ['ok' => false, 'message' => 'Delivery unavailable for this pincode'];
+            }
+
+            $distanceKm = (float)$pin['approx_distance_km'];
+            $slabStmt = $pdo->prepare('SELECT * FROM delivery_distance_slabs WHERE :distance >= min_km AND :distance <= max_km LIMIT 1');
+            $slabStmt->execute(['distance' => $distanceKm]);
+            $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$slab || (int)$slab['is_available'] !== 1) {
+                return ['ok' => false, 'message' => 'Delivery outside service radius unless manually approved'];
+            }
+            $deliveryFee = (float)$slab['delivery_fee'];
+        }
+
+        return [
+            'ok' => true,
+            'delivery_fee' => $deliveryFee,
+            'distance_km' => $distanceKm,
+            'grand_total' => round((float)$cart['subtotal'] - (float)$cart['discount_total'] + $deliveryFee, 2),
+        ];
+    }
+
+    private function generateOrderNumber(string $prefix): string
+    {
+        return strtoupper($prefix) . '-' . date('Ymd') . '-' . random_int(100000, 999999);
+    }
+}
