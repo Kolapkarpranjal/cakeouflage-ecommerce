@@ -1,4 +1,13 @@
+<?php /* Cakeouflage Admin — Banners */ ?>
 <section class="section section--compact" data-page="admin-banners">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Banner Management</h1>
+      <p class="admin-page-desc">Create and manage hero banners, promotional strips, and page-specific images.</p>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Create / Edit Banner</h2>

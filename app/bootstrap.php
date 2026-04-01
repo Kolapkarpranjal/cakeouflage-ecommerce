@@ -8,6 +8,8 @@ require __DIR__ . '/Core/Env.php';
 
 Env::load(__DIR__ . '/../.env');
 
+define('APP_DEBUG', Env::get('APP_DEBUG', Env::get('APP_ENV', 'production') !== 'production' ? '1' : '0') === '1');
+
 spl_autoload_register(static function (string $class): void {
     $prefix = 'App\\';
     if (strncmp($class, $prefix, strlen($prefix)) !== 0) {

@@ -37,6 +37,14 @@ final class View
             ],
         ];
 
+        // Inject DB-driven navigation tree for header/mobile-menu partials
+        try {
+            $navTree = \App\Services\CategoryService::getNavTree();
+        } catch (\Throwable $e) {
+            $navTree = [];
+            // DB unavailable locally — menu will be empty until connected to StackCP
+        }
+
         extract($data, EXTR_SKIP);
 
         include __DIR__ . '/../Views/partials/head.php';

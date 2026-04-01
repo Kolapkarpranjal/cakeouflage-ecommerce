@@ -1,4 +1,16 @@
 <section class="section section--compact" data-page="admin-products">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Products</h1>
+      <p class="admin-page-desc">Add, edit, and manage your full cake catalogue with gallery and variants.</p>
+    </div>
+    <div class="admin-page-actions">
+      <a href="/admin/bulk-import" class="btn btn--outline-burgundy">Bulk Import</a>
+      <button class="btn btn--primary" id="scrollToAddProduct">+ Add Product</button>
+    </div>
+  </div>
+
   <div class="admin-panel-grid">
     <article class="card">
       <h2>Add Product</h2>

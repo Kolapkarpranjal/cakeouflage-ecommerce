@@ -1,4 +1,13 @@
+<?php /* Cakeouflage Admin — Media Manager */ ?>
 <section class="section section--compact" data-page="admin-media">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Media Manager</h1>
+      <p class="admin-page-desc">Upload, organise, and attach product images. Images are auto-resized and stored in monthly folders.</p>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Upload Media</h2>

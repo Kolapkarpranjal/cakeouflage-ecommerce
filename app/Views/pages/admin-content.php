@@ -1,4 +1,13 @@
+<?php /* Cakeouflage Admin — Content Pages */ ?>
 <section class="section section--compact" data-page="admin-content">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Content Pages</h1>
+      <p class="admin-page-desc">Manage static pages: About, FAQ, Terms, Privacy, Shipping, and custom pages.</p>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Pages</h2>

@@ -1,4 +1,15 @@
 <section class="section section--compact" data-page="admin-bulk-import">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Bulk Import</h1>
+      <p class="admin-page-desc">Upload a CSV to create or update products in bulk. Supports dry-run and strict variant enforcement.</p>
+    </div>
+    <div class="admin-page-actions">
+      <a href="/api/admin/import/template" class="btn btn--outline-burgundy">Download Sample CSV</a>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Import Products CSV</h2>

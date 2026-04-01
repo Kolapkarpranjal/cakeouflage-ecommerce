@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Database;
 use App\Core\View;
+use App\Services\CategoryService;
 
 final class WebController
 {
@@ -82,20 +84,205 @@ final class WebController
 
     public function category(string $slug): void
     {
-        View::render('placeholder', [
-            'title' => 'Category',
-            'breadcrumbs' => [['label' => 'Category']],
-            'pageTitle' => 'Category',
-            'pagePath' => '/category/' . $slug,
+        try {
+            $db = Database::getInstance();
+        } catch (\Throwable $e) {
+            View::render('category', [
+                'title'         => 'Category | Cakeouflage',
+                'category'      => ['name' => ucwords(str_replace('-', ' ', $slug)), 'description' => '', 'banner_image' => ''],
+                'children'      => [],
+                'products'      => [],
+                'totalProducts' => 0,
+                'breadcrumbs'   => [['label' => 'Shop', 'href' => '/shop'], ['label' => ucwords(str_replace('-', ' ', $slug))]],
+                'currentPage'   => 1,
+                'perPage'       => 24,
+                'dbOffline'     => true,
+            ]);
+            return;
+        }
+        $cat = CategoryService::getBySlug($slug);
+
+        if (!$cat) {
+            http_response_code(404);
+            View::render('errors/404', ['title' => 'Not Found']);
+            return;
+        }
+
+        // Subcategory cards (direct children)
+        $children = CategoryService::getChildren((int)$cat['id']);
+
+        // Collect all descendant product IDs (self + children + grandchildren)
+        $descIds = CategoryService::getDescendantIds((int)$cat['id']);
+        if (empty($descIds)) {
+            $products = [];
+            $totalProducts = 0;
+        } else {
+            $filterSql  = '';
+            $filterArgs = [];
+
+            // Dietary filter  ?dietary=vegan,eggless
+            if (!empty($_GET['dietary'])) {
+                $tags    = array_map('trim', explode(',', $_GET['dietary']));
+                $allowed = ['vegan', 'eggless', 'sugar_free', 'gluten_free'];
+                $tags    = array_intersect($tags, $allowed);
+                if ($tags) {
+                    $cols = implode(' AND ', array_map(fn($t) => "p.is_{$t} = 1", $tags));
+                    $filterSql .= " AND ($cols)";
+                }
+            }
+
+            // Price filter  ?max_price=1500
+            if (!empty($_GET['max_price']) && is_numeric($_GET['max_price'])) {
+                $filterSql  .= ' AND pv_min.price <= ?';
+                $filterArgs[] = (float)$_GET['max_price'];
+            }
+
+            $idPlaceholders = implode(',', array_fill(0, count($descIds), '?'));
+
+            // Sort
+            $sortMap = [
+                'newest'    => 'p.created_at DESC',
+                'price_asc' => 'min_price ASC',
+                'price_desc'=> 'min_price DESC',
+                'popular'   => 'p.id DESC',
+            ];
+            $sort    = $sortMap[$_GET['sort'] ?? ''] ?? 'p.sort_order ASC, p.name ASC';
+
+            // Count
+            $countSql = "
+                SELECT COUNT(DISTINCT p.id)
+                FROM products p
+                LEFT JOIN (SELECT product_id, MIN(price) AS price
+                           FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
+                WHERE p.collection_category_id IN ($idPlaceholders)
+                  AND p.is_active = 1
+                $filterSql
+            ";
+            $args = array_merge($descIds, $filterArgs);
+            $totalProducts = (int)$db->fetchScalar($countSql, $args);
+
+            // Paginate
+            $perPage = 24;
+            $page    = max(1, (int)($_GET['page'] ?? 1));
+            $offset  = ($page - 1) * $perPage;
+
+            $productSql = "
+                SELECT p.*,
+                       MIN(pv.price)  AS min_price,
+                       MAX(pv.price)  AS max_price,
+                       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
+                FROM products p
+                LEFT JOIN product_variants pv ON pv.product_id = p.id
+                LEFT JOIN (SELECT product_id, MIN(price) AS price
+                           FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
+                WHERE p.collection_category_id IN ($idPlaceholders)
+                  AND p.is_active = 1
+                $filterSql
+                GROUP BY p.id
+                ORDER BY $sort
+                LIMIT $perPage OFFSET $offset
+            ";
+            $products = $db->fetchAll($productSql, $args);
+        }
+
+        $breadcrumbs = CategoryService::getBreadcrumb($slug);
+
+        View::render('category', [
+            'title'        => ($cat['seo_title'] ?: $cat['name']) . ' | Cakeouflage',
+            'metaDesc'     => $cat['seo_description'] ?? '',
+            'category'     => $cat,
+            'children'     => $children,
+            'products'     => $products ?? [],
+            'totalProducts'=> $totalProducts ?? 0,
+            'breadcrumbs'  => $breadcrumbs,
+            'currentPage'  => $page ?? 1,
+            'perPage'      => $perPage ?? 24,
         ]);
     }
 
     public function product(string $slug): void
     {
+        try {
+            $db = Database::getInstance();
+        } catch (\Throwable $e) {
+            View::render('product', [
+                'title'       => 'Product | Cakeouflage',
+                'product'     => null,
+                'variants'    => [],
+                'images'      => [],
+                'breadcrumbs' => [['label' => 'Shop', 'href' => '/shop']],
+                'related'     => [],
+                'dbOffline'   => true,
+            ]);
+            return;
+        }
+
+        $product = $db->fetchOne("
+            SELECT p.*,
+                   c.name    AS category_name,
+                   c.slug    AS category_slug,
+                   pc.name   AS parent_category_name,
+                   pc.slug   AS parent_category_slug,
+                   gp.name   AS grandparent_category_name,
+                   gp.slug   AS grandparent_category_slug
+            FROM products p
+            LEFT JOIN categories c   ON c.id = p.collection_category_id
+            LEFT JOIN categories pc  ON pc.id = c.parent_id
+            LEFT JOIN categories gp  ON gp.id = pc.parent_id
+            WHERE p.slug = ? AND p.is_active = 1
+            LIMIT 1
+        ", [$slug]);
+
+        if (!$product) {
+            http_response_code(404);
+            View::render('errors/404', ['title' => 'Not Found']);
+            return;
+        }
+
+        $variants = $db->fetchAll(
+            "SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY is_default DESC, price",
+            [(int)$product['id']]
+        );
+
+        $images = $db->fetchAll(
+            "SELECT * FROM product_images WHERE product_id = ? ORDER BY sort_order",
+            [(int)$product['id']]
+        );
+
+        // Build breadcrumbs: Home → Grandparent → Parent → Category → Product
+        $breadcrumbs = [['label' => 'Home', 'url' => '/']];
+        if ($product['grandparent_category_slug']) {
+            $breadcrumbs[] = ['label' => $product['grandparent_category_name'], 'url' => CategoryService::categoryUrl($product['grandparent_category_slug'])];
+        }
+        if ($product['parent_category_slug']) {
+            $breadcrumbs[] = ['label' => $product['parent_category_name'], 'url' => CategoryService::categoryUrl($product['parent_category_slug'])];
+        }
+        if ($product['category_slug']) {
+            $breadcrumbs[] = ['label' => $product['category_name'], 'url' => CategoryService::categoryUrl($product['category_slug'])];
+        }
+        $breadcrumbs[] = ['label' => $product['name']];
+
+        // Related products (same category, excluding self)
+        $related = $db->fetchAll("
+            SELECT p.*,
+                   MIN(pv.price) AS min_price,
+                   (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
+            FROM products p
+            LEFT JOIN product_variants pv ON pv.product_id = p.id
+            WHERE p.collection_category_id = ? AND p.id != ? AND p.is_active = 1
+            GROUP BY p.id
+            ORDER BY RAND()
+            LIMIT 6
+        ", [(int)$product['collection_category_id'], (int)$product['id']]);
+
         View::render('product', [
-            'title' => 'Product Detail',
-            'breadcrumbs' => [['label' => 'Product Detail']],
-            'productSlug' => $slug,
+            'title'      => ($product['seo_title'] ?: $product['name']) . ' | Cakeouflage',
+            'metaDesc'   => $product['seo_description'] ?? $product['short_description'] ?? '',
+            'product'    => $product,
+            'variants'   => $variants,
+            'images'     => $images,
+            'related'    => $related,
+            'breadcrumbs'=> $breadcrumbs,
         ]);
     }
 

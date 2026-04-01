@@ -1,4 +1,16 @@
 <section class="section section--compact" data-page="admin-whatsapp-meta">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">WhatsApp Meta Settings</h1>
+      <p class="admin-page-desc">Configure Meta Business API credentials, WABA settings, and monitor template approval status.</p>
+    </div>
+    <div class="admin-page-actions">
+      <button class="btn btn--outline-burgundy" id="metaWhatsAppTestBtn">Test Connection</button>
+      <button class="btn btn--primary" id="metaWhatsAppSyncBtn">Sync from Meta</button>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Meta WhatsApp Settings</h2>
@@ -30,8 +42,6 @@
         <label class="checkbox-row"><input type="checkbox" name="is_active" /> Integration Active</label>
         <div class="product-card__actions">
           <button class="btn btn--primary" type="submit">Save Settings</button>
-          <button class="btn btn--secondary" type="button" id="metaWhatsAppTestBtn">Test Connection</button>
-          <button class="btn btn--secondary" type="button" id="metaWhatsAppSyncBtn">Sync from Meta</button>
         </div>
       </form>
       <p id="metaWhatsAppStatus" class="text-muted"></p>

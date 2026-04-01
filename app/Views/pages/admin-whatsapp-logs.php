@@ -1,4 +1,16 @@
+<?php /* Cakeouflage Admin — WhatsApp Logs */ ?>
 <section class="section section--compact" data-page="admin-whatsapp-logs">
+
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">WhatsApp Logs &amp; Monitoring</h1>
+      <p class="admin-page-desc">Sync logs, approval logs, message send history, failed queue, and template usage.</p>
+    </div>
+    <div class="admin-page-actions">
+      <button class="btn btn--secondary" onclick="loadWaLogs()">↻ Refresh All</button>
+    </div>
+  </div>
+
   <div class="admin-panel-grid admin-panel-grid--two">
     <article class="card">
       <h2>Sync Logs</h2>

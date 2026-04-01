@@ -16,6 +16,17 @@ final class ApiController
 {
     private const DEFAULT_PAGE_SIZE = 24;
 
+    /** Get PDO or send 503 JSON and return null. */
+    private static function db(): ?\PDO
+    {
+        try {
+            return Database::getConnection();
+        } catch (\Throwable $e) {
+            Response::json(['success' => false, 'message' => 'Database unavailable. Deploy to StackCP to connect.'], 503);
+            return null;
+        }
+    }
+
     public function health(): void
     {
         Response::json([
@@ -30,7 +41,7 @@ final class ApiController
 
     public function products(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $params = [];
         $where = [
             'p.deleted_at IS NULL',
@@ -143,7 +154,7 @@ final class ApiController
 
     public function product(string $slug): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $stmt = $pdo->prepare(
             "
@@ -217,7 +228,7 @@ final class ApiController
 
     public function categories(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             "SELECT id, name, slug, category_type
              FROM categories
@@ -236,7 +247,7 @@ final class ApiController
 
     public function courses(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT id, title, slug, short_description, mode, fee_amount, image_url
              FROM courses
@@ -266,7 +277,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $exists = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
         $exists->execute(['email' => $email]);
         if ($exists->fetch()) {
@@ -303,7 +314,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $rateLimiter = new AuthRateLimitService();
         $bucketKey = $this->buildRateLimitBucket('customer-login', $email);
         if ($rateLimiter->isBlocked($pdo, 'customer_login', $bucketKey)) {
@@ -350,7 +361,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $rateLimiter = new AuthRateLimitService();
         $bucketKey = $this->buildRateLimitBucket('forgot-password', $email);
         if ($rateLimiter->isBlocked($pdo, 'forgot_password', $bucketKey)) {
@@ -410,7 +421,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $rateLimiter = new AuthRateLimitService();
         $bucketKey = $this->buildRateLimitBucket('reset-password', $email);
         if ($rateLimiter->isBlocked($pdo, 'reset_password', $bucketKey)) {
@@ -438,7 +449,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id, full_name, email, phone, role FROM users WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $userId]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -465,14 +476,14 @@ final class ApiController
 
     public function cartGet(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         Response::json(['success' => true, 'message' => 'ok', 'data' => $this->buildCartResponse($pdo, $cartId)]);
     }
 
     public function cartAddItem(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $input = $this->readJsonInput();
 
@@ -548,7 +559,7 @@ final class ApiController
 
     public function cartUpdateItem(string $itemId): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $input = $this->readJsonInput();
         $quantity = max(1, (int)($input['quantity'] ?? 1));
@@ -573,7 +584,7 @@ final class ApiController
 
     public function cartDeleteItem(string $itemId): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $stmt = $pdo->prepare('DELETE FROM cart_items WHERE id = :id AND cart_id = :cart_id');
         $stmt->execute(['id' => (int)$itemId, 'cart_id' => $cartId]);
@@ -583,7 +594,7 @@ final class ApiController
 
     public function cartApplyCoupon(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $input = $this->readJsonInput();
         $code = strtoupper(trim((string)($input['code'] ?? '')));
@@ -620,7 +631,7 @@ final class ApiController
 
     public function fulfilmentByPincode(string $postalCode): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT * FROM delivery_pincodes WHERE postal_code = :postal_code LIMIT 1');
         $stmt->execute(['postal_code' => $postalCode]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -657,7 +668,7 @@ final class ApiController
         $mode = (string)($_GET['mode'] ?? 'delivery');
         $sameDay = (int)($_GET['same_day'] ?? 0);
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'SELECT id, slot_label, start_time, end_time, fulfilment_mode, is_same_day_allowed
              FROM delivery_time_slots
@@ -677,7 +688,7 @@ final class ApiController
 
     public function checkoutPreview(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $input = $this->readJsonInput();
 
@@ -735,7 +746,7 @@ final class ApiController
 
     public function placeOrder(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $cartId = $this->getOrCreateCartId($pdo);
         $input = $this->readJsonInput();
 
@@ -853,7 +864,7 @@ final class ApiController
 
     public function b2bInquiry(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $input = $this->readJsonInput();
 
         $name = trim((string)($input['name'] ?? ''));
@@ -882,7 +893,7 @@ final class ApiController
 
     public function b2bQuoteRequest(): void
     {
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $input = $this->readJsonInput();
 
         $name = trim((string)($input['name'] ?? ''));
@@ -925,7 +936,7 @@ final class ApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $summary = [
             'orders_total' => (int)$pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn(),
@@ -1103,3 +1114,4 @@ final class ApiController
         return strtoupper($prefix) . '-' . date('Ymd') . '-' . random_int(100000, 999999);
     }
 }
+

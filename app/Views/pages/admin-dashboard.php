@@ -1,10 +1,105 @@
+<?php /* Cakeouflage Admin — Dashboard */ ?>
 <section class="section section--compact" data-page="admin-dashboard">
-  <div class="admin-kpi-grid" id="adminSummaryGrid">
-    <article class="admin-kpi card"><h3>Orders</h3><p id="kpiOrders">-</p></article>
-    <article class="admin-kpi card"><h3>Revenue</h3><p id="kpiRevenue">-</p></article>
-    <article class="admin-kpi card"><h3>Customers</h3><p id="kpiCustomers">-</p></article>
-    <article class="admin-kpi card"><h3>Products</h3><p id="kpiProducts">-</p></article>
-    <article class="admin-kpi card"><h3>B2B Accounts</h3><p id="kpiB2b">-</p></article>
-    <article class="admin-kpi card"><h3>Pending Quotes</h3><p id="kpiQuotes">-</p></article>
+
+  <!-- Page header -->
+  <div class="admin-page-header">
+    <div>
+      <h1 class="admin-page-title">Dashboard</h1>
+      <p class="admin-page-desc">Welcome back. Here's what's happening today.</p>
+    </div>
+    <div class="admin-page-actions">
+      <button class="btn btn--secondary btn--sm" id="refreshDashboardBtn" type="button">↻ Refresh</button>
+    </div>
   </div>
+
+  <!-- KPI Grid -->
+  <div class="admin-kpi-grid" id="adminSummaryGrid">
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">📦</div>
+      <div class="admin-kpi__body">
+        <h3>Total Orders</h3>
+        <p class="admin-kpi__value" id="kpiOrders">-</p>
+        <span class="admin-kpi__sub" id="kpiOrdersSub">all time</span>
+      </div>
+    </article>
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">💰</div>
+      <div class="admin-kpi__body">
+        <h3>Revenue</h3>
+        <p class="admin-kpi__value" id="kpiRevenue">-</p>
+        <span class="admin-kpi__sub" id="kpiRevenueSub">all time</span>
+      </div>
+    </article>
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">👥</div>
+      <div class="admin-kpi__body">
+        <h3>Customers</h3>
+        <p class="admin-kpi__value" id="kpiCustomers">-</p>
+        <span class="admin-kpi__sub">registered</span>
+      </div>
+    </article>
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">🎂</div>
+      <div class="admin-kpi__body">
+        <h3>Active Products</h3>
+        <p class="admin-kpi__value" id="kpiProducts">-</p>
+        <span class="admin-kpi__sub">in catalog</span>
+      </div>
+    </article>
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">🏢</div>
+      <div class="admin-kpi__body">
+        <h3>B2B Accounts</h3>
+        <p class="admin-kpi__value" id="kpiB2b">-</p>
+        <span class="admin-kpi__sub">approved</span>
+      </div>
+    </article>
+    <article class="admin-kpi card">
+      <div class="admin-kpi__icon">📝</div>
+      <div class="admin-kpi__body">
+        <h3>Pending Quotes</h3>
+        <p class="admin-kpi__value" id="kpiQuotes">-</p>
+        <span class="admin-kpi__sub">awaiting review</span>
+      </div>
+    </article>
+  </div>
+
+  <!-- Two column: recent orders + quick actions -->
+  <div class="admin-dash-grid">
+    <article class="card">
+      <div class="admin-table-header">
+        <h2 class="admin-card-title">Recent Orders</h2>
+        <a href="/admin/orders" class="btn btn--ghost btn--sm">View All →</a>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="dashRecentOrdersTable">
+          <thead>
+            <tr><th>#</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody id="dashRecentOrdersTbody">
+            <tr><td colspan="5" class="admin-table-empty">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <div class="admin-dash-sidebar">
+      <article class="card">
+        <h2 class="admin-card-title">Low Stock Alerts</h2>
+        <div id="dashLowStock">
+          <p class="text-muted text-sm">Loading…</p>
+        </div>
+      </article>
+      <article class="card">
+        <h2 class="admin-card-title">Quick Actions</h2>
+        <div class="admin-quick-actions">
+          <a href="/admin/products" class="btn btn--secondary btn--block">✚ Add Product</a>
+          <a href="/admin/orders" class="btn btn--secondary btn--block">📦 View Orders</a>
+          <a href="/admin/customers" class="btn btn--secondary btn--block">👥 Customers</a>
+          <a href="/admin/communications" class="btn btn--secondary btn--block">📬 Communications</a>
+        </div>
+      </article>
+    </div>
+  </div>
+
 </section>

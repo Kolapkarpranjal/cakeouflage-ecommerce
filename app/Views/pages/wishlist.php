@@ -1,11 +1,36 @@
-<main class="section">
+<?php /* Cakeouflage — Wishlist Page */ ?>
+<main class="section" data-page="wishlist">
   <div class="container">
-    <div class="section-heading">
-      <h1>Wishlist</h1>
-      <p>Save favourite products and move them into cart anytime.</p>
+    <div class="page-inner-header">
+      <div>
+        <h1 class="page-inner-title">My Wishlist</h1>
+        <p class="page-inner-desc">Your saved favourites — move them to cart when you're ready.</p>
+      </div>
+      <a href="/shop" class="btn btn--outline">Continue Shopping</a>
     </div>
-    <div class="card">
-      <p class="text-muted">Wishlist API integration is planned in the next increment.</p>
+
+    <!-- Auth gate -->
+    <div class="account-gate" id="wishlistAuthGate" style="display:none">
+      <div class="account-gate__inner">
+        <span class="account-gate__icon">❤️</span>
+        <h2>Save Your Favourites</h2>
+        <p>Sign in to view and manage your wishlist.</p>
+        <a href="/login" class="btn btn--primary btn--lg">Sign In</a>
+        <p>New here? <a href="/register" class="link">Create an account →</a></p>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="wishlistEmpty" style="display:none">
+      <span class="empty-state__icon">❤️</span>
+      <h3>Your wishlist is empty</h3>
+      <p>Browse our cakes and tap the heart icon to save your favourites.</p>
+      <a href="/shop" class="btn btn--primary">Explore Cakes</a>
+    </div>
+
+    <!-- Wishlist grid -->
+    <div class="product-grid" id="wishlistGrid">
+      <!-- Populated by wishlist.js -->
     </div>
   </div>
 </main>

@@ -20,6 +20,15 @@ use Throwable;
 
 final class AdminApiController
 {
+    private static function db(): ?\PDO
+    {
+        try { return Database::getConnection(); }
+        catch (\Throwable $e) {
+            Response::json(['success' => false, 'message' => 'Database unavailable.'], 503);
+            return null;
+        }
+    }
+
     public function authLogin(): void
     {
         $input = $this->readJsonInput();
@@ -31,7 +40,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $rateLimiter = new AuthRateLimitService();
         $bucketKey = $this->buildRateLimitBucket('admin-login', $email);
         if ($rateLimiter->isBlocked($pdo, 'admin_login', $bucketKey)) {
@@ -82,7 +91,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id, full_name, email, role FROM admins WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $adminId]);
         $admin = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -101,7 +110,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $q = trim((string)($_GET['q'] ?? ''));
         $limit = min(100, max(10, (int)($_GET['limit'] ?? 40)));
 
@@ -156,7 +165,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $categoryStmt = $pdo->prepare('SELECT id FROM categories WHERE id = :id AND is_active = 1 AND deleted_at IS NULL LIMIT 1');
         $categoryStmt->execute(['id' => $categoryId]);
@@ -264,7 +273,7 @@ final class AdminApiController
         }
 
         $input = $this->readJsonInput();
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $existsStmt = $pdo->prepare('SELECT id FROM products WHERE id = :id AND deleted_at IS NULL LIMIT 1');
         $existsStmt->execute(['id' => $productId]);
@@ -366,7 +375,7 @@ final class AdminApiController
         }
 
         $productId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE products SET deleted_at = NOW(), availability_status = "draft" WHERE id = :id AND deleted_at IS NULL');
         $stmt->execute(['id' => $productId]);
 
@@ -385,7 +394,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT c.id, c.parent_id, c.category_type, c.name, c.slug, c.description, c.is_active, c.sort_order,
                     p.name AS parent_name
@@ -415,7 +424,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'INSERT INTO categories (parent_id, category_type, name, slug, description, is_active, sort_order)
              VALUES (:parent_id, :category_type, :name, :slug, :description, :is_active, :sort_order)'
@@ -459,7 +468,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'UPDATE categories SET
                 parent_id = :parent_id,
@@ -505,7 +514,7 @@ final class AdminApiController
         }
 
         $categoryId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE categories SET is_active = 0, deleted_at = NOW() WHERE id = :id AND deleted_at IS NULL');
         $stmt->execute(['id' => $categoryId]);
 
@@ -524,7 +533,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $q = trim((string)($_GET['q'] ?? ''));
         $orderStatus = trim((string)($_GET['order_status'] ?? ''));
         $paymentStatus = trim((string)($_GET['payment_status'] ?? ''));
@@ -589,7 +598,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $orderStmt = $pdo->prepare(
             'SELECT
@@ -762,7 +771,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $existsStmt = $pdo->prepare('SELECT id, order_status, payment_status, fulfilment_mode FROM orders WHERE id = :id LIMIT 1');
         $existsStmt->execute(['id' => $orderId]);
         $existingOrder = $existsStmt->fetch(PDO::FETCH_ASSOC);
@@ -815,7 +824,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $q = trim((string)($_GET['q'] ?? ''));
         $orderStatus = trim((string)($_GET['order_status'] ?? ''));
         $paymentStatus = trim((string)($_GET['payment_status'] ?? ''));
@@ -922,7 +931,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
 
         $existsStmt = $pdo->prepare('SELECT id FROM products WHERE id = :id AND deleted_at IS NULL LIMIT 1');
         $existsStmt->execute(['id' => $productId]);
@@ -997,7 +1006,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'SELECT id, image_url, alt_text, sort_order, created_at
              FROM product_images
@@ -1030,7 +1039,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $currentStmt = $pdo->prepare(
             'SELECT id, sort_order
              FROM product_images
@@ -1130,7 +1139,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id FROM product_images WHERE product_id = :product_id ORDER BY sort_order ASC, id ASC');
         $stmt->execute(['product_id' => $productId]);
         $existingRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -1192,7 +1201,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $findStmt = $pdo->prepare(
             'SELECT id, image_url
              FROM product_images
@@ -1300,7 +1309,7 @@ final class AdminApiController
         }
 
         $headerMap = $this->normalizeHeaderMap($header);
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $dryRun = $this->toBinaryFlag($_POST['dry_run'] ?? 0) === 1;
         $strictVariants = $this->toBinaryFlag($_POST['strict_variants'] ?? 1) === 1;
         $abortOnError = $this->toBinaryFlag($_POST['abort_on_error'] ?? 0) === 1;
@@ -1676,7 +1685,7 @@ final class AdminApiController
 
         $size = filesize($targetAbsolute);
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $this->logAdminAction($pdo, $adminId, 'upload_media', 'product_images', null, ['path' => $targetRelative, 'size' => $size]);
 
         Response::json([
@@ -1718,7 +1727,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $this->logAdminAction($pdo, $adminId, 'delete_media', 'product_images', null, ['path' => $relativePath]);
 
         Response::json(['success' => true, 'message' => 'Media file deleted']);
@@ -1730,7 +1739,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $metrics = [
             'total_invoices' => 0,
             'paid_invoices' => 0,
@@ -1784,7 +1793,7 @@ final class AdminApiController
         $customerType = trim((string)($_GET['customer_type'] ?? ''));
         $limit = min(200, max(10, (int)($_GET['limit'] ?? 80)));
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $sql = 'SELECT
                     i.id,
                     i.invoice_number,
@@ -1841,7 +1850,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $invoiceStmt = $pdo->prepare(
             'SELECT
                 i.*,
@@ -1947,7 +1956,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id, invoice_status FROM invoices WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $invoiceId]);
         $invoice = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -2048,7 +2057,7 @@ final class AdminApiController
             }
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $invoiceStmt = $pdo->prepare('SELECT id, invoice_status, grand_total, paid_amount FROM invoices WHERE id = :id LIMIT 1');
         $invoiceStmt->execute(['id' => $invoiceId]);
         $invoice = $invoiceStmt->fetch(PDO::FETCH_ASSOC);
@@ -2142,7 +2151,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT
                 CASE
@@ -2171,7 +2180,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, host, port, username, encryption, from_name, from_email, is_active, updated_at FROM smtp_settings ORDER BY id DESC LIMIT 1');
         $settings = $stmt instanceof \PDOStatement ? $stmt->fetch(PDO::FETCH_ASSOC) : null;
 
@@ -2186,7 +2195,7 @@ final class AdminApiController
         }
 
         $input = $this->readJsonInput();
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id FROM smtp_settings ORDER BY id DESC LIMIT 1');
         $stmt->execute();
         $existingId = (int)($stmt->fetchColumn() ?: 0);
@@ -2230,7 +2239,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $logStmt = $pdo->prepare('INSERT INTO communication_logs (channel, event_key, recipient, status, payload_json) VALUES ("email", "smtp_test", :recipient, "queued", :payload_json)');
         $logStmt->execute([
             'recipient' => $to,
@@ -2264,7 +2273,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, provider_name, app_id, api_base_url, phone_number_id, business_account_id, webhook_callback_url, webhook_verify_token, default_language_code, default_category, namespace_reference, is_active, updated_at FROM whatsapp_settings ORDER BY id DESC LIMIT 1');
         $settings = $stmt instanceof \PDOStatement ? $stmt->fetch(PDO::FETCH_ASSOC) : null;
 
@@ -2279,7 +2288,7 @@ final class AdminApiController
         }
 
         $input = $this->readJsonInput();
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id FROM whatsapp_settings ORDER BY id DESC LIMIT 1');
         $stmt->execute();
         $existingId = (int)($stmt->fetchColumn() ?: 0);
@@ -2322,7 +2331,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $settings = $this->getWhatsAppSettings($pdo);
         $service = new WhatsAppMetaApiService($settings);
 
@@ -2350,7 +2359,7 @@ final class AdminApiController
         }
 
         $status = trim((string)($_GET['status'] ?? ''));
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $sql = 'SELECT t.id, t.internal_name, t.template_key, t.meta_template_name, t.category, t.language_code, t.approval_status, t.sync_status, t.mapped_event_key, t.is_active, t.updated_at, COUNT(v.id) AS version_count
                 FROM whatsapp_templates t
                 LEFT JOIN whatsapp_template_versions v ON v.template_id = t.id
@@ -2374,7 +2383,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $template = $this->loadWhatsAppTemplate($pdo, $templateId);
         if ($template === null) {
             Response::json(['success' => false, 'message' => 'WhatsApp template not found'], 404);
@@ -2402,7 +2411,7 @@ final class AdminApiController
         }
 
         $input = $this->readJsonInput();
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $builder = new WhatsAppTemplateBuilderService();
         $buttons = is_array($input['buttons'] ?? null) ? $input['buttons'] : [];
         $payload = $this->normalizeWhatsAppTemplatePayload($input, $adminId, null);
@@ -2438,7 +2447,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         if ($this->loadWhatsAppTemplate($pdo, $templateId) === null) {
             Response::json(['success' => false, 'message' => 'WhatsApp template not found'], 404);
             return;
@@ -2478,7 +2487,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $created = [];
         $presets = $this->whatsAppDefaultTemplatePresets();
         foreach ($presets as $preset) {
@@ -2539,7 +2548,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         try {
             $service = new WhatsAppTemplateSyncService(new WhatsAppMetaApiService($this->getWhatsAppSettings($pdo)));
             $result = $service->sync($pdo, $adminId);
@@ -2564,7 +2573,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $service = new WhatsAppTemplateApprovalService(new WhatsAppTemplateBuilderService(), new WhatsAppMetaApiService($this->getWhatsAppSettings($pdo)));
         $results = [];
         foreach ($ids as $templateId) {
@@ -2585,7 +2594,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $template = $this->loadWhatsAppTemplate($pdo, $templateId);
         if ($template === null) {
             Response::json(['success' => false, 'message' => 'WhatsApp template not found'], 404);
@@ -2608,7 +2617,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         try {
             $service = new WhatsAppTemplateApprovalService(new WhatsAppTemplateBuilderService(), new WhatsAppMetaApiService($this->getWhatsAppSettings($pdo)));
             $result = $service->submit($pdo, $templateId, $adminId);
@@ -2626,7 +2635,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $template = $this->loadWhatsAppTemplate($pdo, $templateId);
         if ($template === null) {
             Response::json(['success' => false, 'message' => 'WhatsApp template not found'], 404);
@@ -2689,7 +2698,7 @@ final class AdminApiController
         }
 
         $context = is_array($input['context'] ?? null) ? $input['context'] : [];
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         try {
             $dispatch = new WhatsAppDispatchService(new WhatsAppMetaApiService($this->getWhatsAppSettings($pdo)), new VariableResolverService());
             $response = $dispatch->testSend($pdo, $templateId, $recipient, $context);
@@ -2716,7 +2725,7 @@ final class AdminApiController
         }
 
         $templateId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $this->loadWhatsAppTemplateVersions($pdo, $templateId)]]);
     }
 
@@ -2726,7 +2735,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $mapStmt = $pdo->query('SELECT m.event_key, m.template_id, m.is_active, t.internal_name, t.meta_template_name, t.approval_status FROM whatsapp_template_mappings m JOIN whatsapp_templates t ON t.id = m.template_id ORDER BY m.event_key ASC');
         $templateStmt = $pdo->query('SELECT id, internal_name, meta_template_name, mapped_event_key, approval_status FROM whatsapp_templates WHERE approval_status = "approved" AND is_active = 1 ORDER BY internal_name ASC');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $mapStmt instanceof \PDOStatement ? $mapStmt->fetchAll(PDO::FETCH_ASSOC) : [], 'approved_templates' => $templateStmt instanceof \PDOStatement ? $templateStmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
@@ -2743,7 +2752,7 @@ final class AdminApiController
         $templateId = (int)($input['template_id'] ?? 0);
         $isActive = $this->toBinaryFlag($input['is_active'] ?? 1);
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         if ($templateId > 0) {
             $templateStmt = $pdo->prepare('SELECT approval_status FROM whatsapp_templates WHERE id = :id LIMIT 1');
             $templateStmt->execute(['id' => $templateId]);
@@ -2771,7 +2780,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $summary = [
             'draft' => $this->fetchCount($pdo, 'SELECT COUNT(*) FROM whatsapp_templates WHERE approval_status = "draft"'),
             'submitted' => $this->fetchCount($pdo, 'SELECT COUNT(*) FROM whatsapp_templates WHERE approval_status IN ("submitted", "in_review")'),
@@ -2789,7 +2798,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, template_id, sync_direction, status, message, created_at FROM whatsapp_template_sync_logs ORDER BY created_at DESC, id DESC LIMIT 200');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -2799,7 +2808,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT l.id, l.template_id, t.internal_name, l.previous_status, l.new_status, l.meta_reason, l.created_at FROM whatsapp_template_approval_logs l JOIN whatsapp_templates t ON t.id = l.template_id ORDER BY l.created_at DESC, l.id DESC LIMIT 200');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -2809,7 +2818,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, whatsapp_template_id, recipient, status, provider_message_id, error_message, sent_at, created_at FROM communication_logs WHERE channel = "whatsapp" ORDER BY created_at DESC, id DESC LIMIT 200');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -2819,7 +2828,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, communication_log_id, queue_status, attempts, last_error, available_at, updated_at FROM communication_queue WHERE channel = "whatsapp" AND queue_status = "failed" ORDER BY updated_at DESC, id DESC LIMIT 200');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -2829,7 +2838,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT COALESCE(t.internal_name, "Unmapped") AS template_name, COUNT(*) AS send_count, SUM(CASE WHEN l.status = "sent" THEN 1 ELSE 0 END) AS sent_count, SUM(CASE WHEN l.status = "failed" THEN 1 ELSE 0 END) AS failed_count FROM communication_logs l LEFT JOIN whatsapp_templates t ON t.id = l.whatsapp_template_id WHERE l.channel = "whatsapp" GROUP BY template_name ORDER BY send_count DESC, template_name ASC LIMIT 100');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -2841,7 +2850,7 @@ final class AdminApiController
         }
 
         $channel = trim((string)($_GET['channel'] ?? ''));
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $sql = 'SELECT id, channel, event_key, subject, body_template, is_active, updated_at FROM communication_templates WHERE 1=1';
         $params = [];
         if ($channel !== '') {
@@ -2877,7 +2886,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE communication_templates SET subject = :subject, body_template = :body_template, is_active = :is_active WHERE id = :id');
         $stmt->execute([
             'subject' => $subject,
@@ -2904,7 +2913,7 @@ final class AdminApiController
         $status = trim((string)($_GET['status'] ?? ''));
         $limit = min(300, max(20, (int)($_GET['limit'] ?? 100)));
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $sql = 'SELECT id, channel, event_key, recipient, status, provider_message_id, error_message, retry_count, sent_at, created_at
                 FROM communication_logs
                 WHERE 1=1';
@@ -2937,7 +2946,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('SELECT id, channel, event_key, recipient, payload_json FROM communication_logs WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $logId]);
         $log = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -2976,7 +2985,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT
                 r.id,
@@ -3013,7 +3022,7 @@ final class AdminApiController
         $templateId = (int)($input['template_id'] ?? 0);
         $isActive = $this->toBinaryFlag($input['is_active'] ?? 1);
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE automation_rules SET offset_days = :offset_days, template_id = :template_id, is_active = :is_active WHERE id = :id');
         $stmt->execute([
             'offset_days' => $offsetDays,
@@ -3038,7 +3047,7 @@ final class AdminApiController
         }
 
         $status = trim((string)($_GET['status'] ?? ''));
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $sql = 'SELECT
                     r.id,
                     r.reminder_type,
@@ -3086,7 +3095,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'INSERT INTO reminders (user_id, b2b_account_id, reminder_type, title, reminder_on, status, notes, created_by_admin_id)
              VALUES (:user_id, :b2b_account_id, :reminder_type, :title, :reminder_on, :status, :notes, :created_by_admin_id)'
@@ -3125,7 +3134,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE reminders SET status = :status, notes = :notes WHERE id = :id');
         $stmt->execute([
             'status' => $status,
@@ -3149,7 +3158,7 @@ final class AdminApiController
         }
 
         $days = min(90, max(1, (int)($_GET['days'] ?? 30)));
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
             'SELECT
                 u.id,
@@ -3200,7 +3209,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT
                 u.id,
@@ -3237,7 +3246,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT
                 b.id,
@@ -3279,7 +3288,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE b2b_accounts SET approval_status = :approval_status, account_type = :account_type, credit_limit = :credit_limit, notes = :notes, assigned_admin_id = :assigned_admin_id WHERE id = :id');
         $stmt->execute([
             'approval_status' => $approvalStatus,
@@ -3305,7 +3314,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
             'SELECT q.id, q.quote_number, q.event_type, q.fulfilment_mode, q.scheduled_date, q.status, q.grand_total, q.admin_note, b.company_name
              FROM b2b_quotes q
@@ -3330,7 +3339,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE b2b_quotes SET status = :status, admin_note = :admin_note, scheduled_date = :scheduled_date WHERE id = :id');
         $stmt->execute([
             'status' => $status,
@@ -3356,7 +3365,7 @@ final class AdminApiController
         }
 
         $quoteId = (int)$id;
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $quoteStmt = $pdo->prepare('SELECT * FROM b2b_quotes WHERE id = :id LIMIT 1');
         $quoteStmt->execute(['id' => $quoteId]);
         $quote = $quoteStmt->fetch(PDO::FETCH_ASSOC);
@@ -3425,7 +3434,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT o.id, o.order_number, o.fulfilment_mode, o.order_status, o.payment_status, o.grand_total, o.internal_note, o.updated_at, b.company_name FROM b2b_orders o JOIN b2b_accounts b ON b.id = o.b2b_account_id ORDER BY o.updated_at DESC, o.id DESC');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -3446,7 +3455,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('UPDATE b2b_orders SET order_status = :order_status, payment_status = :payment_status, internal_note = :internal_note WHERE id = :id');
         $stmt->execute([
             'order_status' => $orderStatus,
@@ -3469,7 +3478,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT * FROM banners ORDER BY placement ASC, sort_order ASC, id ASC');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
@@ -3487,7 +3496,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare('INSERT INTO banners (title, subtitle, image_url, cta_label, cta_url, placement, is_active, sort_order) VALUES (:title, :subtitle, :image_url, :cta_label, :cta_url, :placement, :is_active, :sort_order)');
         $stmt->execute([
             'title' => trim((string)($input['title'] ?? 'Untitled Banner')),
@@ -3510,7 +3519,8 @@ final class AdminApiController
         }
         $bannerId = (int)$id;
         $input = $this->readJsonInput();
-        $stmt = Database::getConnection()->prepare('UPDATE banners SET title = :title, subtitle = :subtitle, image_url = :image_url, cta_label = :cta_label, cta_url = :cta_url, placement = :placement, is_active = :is_active, sort_order = :sort_order WHERE id = :id');
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->prepare('UPDATE banners SET title = :title, subtitle = :subtitle, image_url = :image_url, cta_label = :cta_label, cta_url = :cta_url, placement = :placement, is_active = :is_active, sort_order = :sort_order WHERE id = :id');
         $stmt->execute([
             'title' => trim((string)($input['title'] ?? 'Untitled Banner')),
             'subtitle' => $this->nullableString($input['subtitle'] ?? null),
@@ -3530,7 +3540,8 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $stmt = Database::getConnection()->prepare('DELETE FROM banners WHERE id = :id');
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->prepare('DELETE FROM banners WHERE id = :id');
         $stmt->execute(['id' => (int)$id]);
         Response::json(['success' => true, 'message' => 'Banner deleted']);
     }
@@ -3540,7 +3551,8 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $stmt = Database::getConnection()->query('SELECT id, title, slug, seo_title, seo_description, is_published, updated_at FROM pages ORDER BY title ASC');
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->query('SELECT id, title, slug, seo_title, seo_description, is_published, updated_at FROM pages ORDER BY title ASC');
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []]]);
     }
 
@@ -3552,7 +3564,8 @@ final class AdminApiController
         }
         $pageId = (int)$id;
         $input = $this->readJsonInput();
-        $stmt = Database::getConnection()->prepare('UPDATE pages SET title = :title, content = :content, seo_title = :seo_title, seo_description = :seo_description, is_published = :is_published WHERE id = :id');
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->prepare('UPDATE pages SET title = :title, content = :content, seo_title = :seo_title, seo_description = :seo_description, is_published = :is_published WHERE id = :id');
         $stmt->execute([
             'title' => trim((string)($input['title'] ?? 'Untitled Page')),
             'content' => trim((string)($input['content'] ?? '')),
@@ -3561,7 +3574,7 @@ final class AdminApiController
             'is_published' => $this->toBinaryFlag($input['is_published'] ?? 1),
             'id' => $pageId,
         ]);
-        $this->logAdminAction(Database::getConnection(), $adminId, 'update_page_content', 'pages', $pageId, []);
+        $this->logAdminAction($pdo, $adminId, 'update_page_content', 'pages', $pageId, []);
         Response::json(['success' => true, 'message' => 'Page updated']);
     }
 
@@ -3570,7 +3583,7 @@ final class AdminApiController
         if ($this->requireAdminId() === null) {
             return;
         }
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         Response::json([
             'success' => true,
             'message' => 'ok',
@@ -3591,7 +3604,7 @@ final class AdminApiController
             return;
         }
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query('SELECT id, job_type, status, available_at, attempts, last_error, created_at, updated_at FROM queue_jobs ORDER BY created_at DESC, id DESC LIMIT 200');
         $items = $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $items]]);
@@ -3607,7 +3620,7 @@ final class AdminApiController
         $input = $this->readJsonInput();
         $maxJobs = (int)($input['max_jobs'] ?? 25);
 
-        $pdo = Database::getConnection();
+        $pdo = self::db(); if (!$pdo) return;
         $result = QueueWorker::process($pdo, $maxJobs);
 
         $this->logAdminAction($pdo, $adminId, 'process_queue_now', 'queue_jobs', null, [
