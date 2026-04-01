@@ -590,6 +590,154 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const initAdminCourses = () => {
+    const page = document.querySelector('[data-page="admin-courses"]');
+    if (!page) {
+      return;
+    }
+
+    void withAdminGuard(async () => {
+      const form = document.getElementById("adminCourseForm");
+      const status = document.getElementById("adminCourseStatus");
+      const tableBody = document.querySelector("#adminCoursesTable tbody");
+      const search = document.getElementById("adminCourseSearch");
+      const resetBtn = document.getElementById("adminCourseResetBtn");
+      let editingId = 0;
+
+      const clearForm = () => {
+        form.reset();
+        editingId = 0;
+        form.elements.id.value = "";
+        form.elements.is_active.checked = true;
+      };
+
+      const setFormFromCourse = (course) => {
+        editingId = Number(course.id || 0);
+        form.elements.id.value = course.id || "";
+        form.elements.title.value = course.title || "";
+        form.elements.slug.value = course.slug || "";
+        form.elements.short_description.value = course.short_description || "";
+        form.elements.description.value = course.description || "";
+        form.elements.modules.value = course.modules || "";
+        form.elements.duration_text.value = course.duration_text || "";
+        form.elements.mode.value = course.mode || "offline";
+        form.elements.fee_amount.value = course.fee_amount || "";
+        form.elements.image_url.value = course.image_url || "";
+        form.elements.cta_label.value = course.cta_label || "";
+        form.elements.cta_url.value = course.cta_url || "";
+        form.elements.is_active.checked = Number(course.is_active) === 1;
+      };
+
+      const loadCourses = async () => {
+        const q = search?.value?.trim() || "";
+        const payload = await utils.apiGet(`/api/admin/courses?limit=120&q=${encodeURIComponent(q)}`);
+        const items = payload.data?.items || [];
+
+        if (!items.length) {
+          tableBody.innerHTML = '<tr><td colspan="5">No courses found.</td></tr>';
+          tableBody.dataset.cache = "[]";
+          return;
+        }
+
+        tableBody.innerHTML = items
+          .map(
+            (item) => `
+              <tr>
+                <td>${item.title}</td>
+                <td>${item.mode}</td>
+                <td>${utils.formatInr(item.fee_amount || 0)}</td>
+                <td>${Number(item.is_active) === 1 ? "active" : "inactive"}</td>
+                <td>
+                  <button class="btn btn--secondary" type="button" data-action="edit" data-id="${item.id}">Edit</button>
+                  <button class="btn btn--secondary" type="button" data-action="archive" data-id="${item.id}">Archive</button>
+                </td>
+              </tr>
+            `
+          )
+          .join("");
+
+        tableBody.dataset.cache = JSON.stringify(items);
+      };
+
+      tableBody?.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+          return;
+        }
+
+        const action = target.dataset.action;
+        const id = Number(target.dataset.id || 0);
+        if (!action || id <= 0) {
+          return;
+        }
+
+        if (action === "edit") {
+          const payload = await utils.apiGet(`/api/admin/courses?limit=120`);
+          const course = (payload.data?.items || []).find((item) => Number(item.id) === id);
+          if (course) {
+            setFormFromCourse(course);
+            status.textContent = "Editing selected course.";
+          }
+          return;
+        }
+
+        if (action === "archive") {
+          if (!window.confirm("Archive this course?")) {
+            return;
+          }
+          try {
+            await utils.apiDelete(`/api/admin/courses/${id}`);
+            status.textContent = "Course archived.";
+            if (editingId === id) {
+              clearForm();
+            }
+            await loadCourses();
+          } catch (error) {
+            status.textContent = error.message;
+          }
+        }
+      });
+
+      form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const payload = Object.fromEntries(new FormData(form).entries());
+        payload.slug = payload.slug || toSlug(payload.title);
+        payload.is_active = form.elements.is_active.checked ? 1 : 0;
+
+        try {
+          if (editingId > 0) {
+            await utils.apiPatch(`/api/admin/courses/${editingId}`, payload);
+            status.textContent = "Course updated.";
+          } else {
+            await utils.apiPost("/api/admin/courses", payload);
+            status.textContent = "Course created.";
+          }
+          clearForm();
+          await loadCourses();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      resetBtn?.addEventListener("click", () => {
+        clearForm();
+        status.textContent = "Form reset.";
+      });
+
+      search?.addEventListener("input", () => {
+        void loadCourses();
+      });
+
+      form?.elements?.title?.addEventListener("blur", () => {
+        if (!form.elements.slug.value.trim()) {
+          form.elements.slug.value = toSlug(form.elements.title.value);
+        }
+      });
+
+      await loadCourses();
+    });
+  };
+
   const initBulkImport = () => {
     const page = document.querySelector('[data-page="admin-bulk-import"]');
     if (!page) {
@@ -2450,6 +2598,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initAdminDashboard();
   initAdminProducts();
   initAdminCategories();
+  initAdminCourses();
   initAdminOrders();
   initAdminFinanceDashboard();
   initAdminInvoices();

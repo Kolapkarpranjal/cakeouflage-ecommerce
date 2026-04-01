@@ -8,8 +8,8 @@
       <h1 class="page-hero__title">Premium Cakes &amp;<br>Desserts at Scale</h1>
       <p class="page-hero__subtitle">Corporate gifting. Restaurant supply. Event dessert tables. Reseller programs. All through one approved B2B account.</p>
       <div class="hero-cta-row">
-        <a href="/b2b-register" class="btn btn--primary btn--lg">Apply for B2B Access</a>
-        <a href="/b2b-login" class="btn btn--outline btn--lg">B2B Login</a>
+        <a href="/b2b/register" class="btn btn--primary btn--lg">Apply for B2B Access</a>
+        <a href="/b2b/login" class="btn btn--outline btn--lg">B2B Login</a>
       </div>
     </div>
   </div>
@@ -99,9 +99,9 @@
       <div class="b2b-benefits__cta-card">
         <h3>Ready to get started?</h3>
         <p>Apply for a B2B account and get access to wholesale pricing, bulk ordering, and a dedicated business dashboard.</p>
-        <a href="/b2b-register" class="btn btn--primary btn--lg btn--block">Apply for B2B Access</a>
+        <a href="/b2b/register" class="btn btn--primary btn--lg btn--block">Apply for B2B Access</a>
         <p class="text-center" style="margin-top:var(--space-3)">
-          Already approved? <a href="/b2b-login" class="link">Sign In →</a>
+          Already approved? <a href="/b2b/login" class="link">Sign In →</a>
         </p>
         <div class="b2b-cta-card__contact">
           <p>Have questions first?</p>

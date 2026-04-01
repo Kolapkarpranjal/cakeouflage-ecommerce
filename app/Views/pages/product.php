@@ -313,14 +313,16 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
 <script>
 (function () {
   // ── Variant selection ──────────────────────────────────────────
-  const VARIANTS = <?= json_encode(array_map(fn($v) => [
-    'id'           => (int)$v['id'],
-    'label'        => $v['variant_label'],
-    'price'        => (float)($v['discount_price'] ?: $v['price']),
-    'orig_price'   => (float)$v['discount_price'] && (float)$v['discount_price'] < (float)$v['price'] ? (float)$v['price'] : null,
-    'stock'        => (int)$v['stock_quantity'],
-    'is_default'   => !empty($v['is_default']),
-  ], $variants), JSON_UNESCAPED_UNICODE) ?>;
+  const VARIANTS = <?= json_encode(array_map(function ($v) {
+    return [
+      'id'           => (int)$v['id'],
+      'label'        => $v['variant_label'],
+      'price'        => (float)($v['discount_price'] ?: $v['price']),
+      'orig_price'   => (float)$v['discount_price'] && (float)$v['discount_price'] < (float)$v['price'] ? (float)$v['price'] : null,
+      'stock'        => (int)$v['stock_quantity'],
+      'is_default'   => !empty($v['is_default']),
+    ];
+  }, $variants), JSON_UNESCAPED_UNICODE) ?>;
 
   let selectedVariantId = <?= !empty($variants) ? (int)$variants[0]['id'] : 'null' ?>;
 

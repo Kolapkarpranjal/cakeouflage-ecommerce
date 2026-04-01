@@ -12,15 +12,15 @@ use App\Core\Database;
 final class CategoryService
 {
     /** @var array<int,array<string,mixed>> Flat keyed by id */
-    private static array $byId = [];
+    private static $byId = [];
 
     /** @var array<string,array<string,mixed>> Flat keyed by slug */
-    private static array $bySlug = [];
+    private static $bySlug = [];
 
     /** @var list<array<string,mixed>> Full nested tree (roots only, children nested) */
-    private static array $tree = [];
+    private static $tree = [];
 
-    private static bool $loaded = false;
+    private static $loaded = false;
 
     // -------------------------------------------------------------------------
     // Public API
@@ -69,7 +69,9 @@ final class CategoryService
                 $children[] = $cat;
             }
         }
-        usort($children, fn($a, $b) => (int)$a['sort_order'] - (int)$b['sort_order']);
+        usort($children, static function ($a, $b) {
+            return (int)$a['sort_order'] - (int)$b['sort_order'];
+        });
         return $children;
     }
 
@@ -131,7 +133,9 @@ final class CategoryService
                 $featured[] = $cat;
             }
         }
-        usort($featured, fn($a, $b) => (int)$a['sort_order'] - (int)$b['sort_order']);
+        usort($featured, static function ($a, $b) {
+            return (int)$a['sort_order'] - (int)$b['sort_order'];
+        });
         return array_slice($featured, 0, $limit);
     }
 
@@ -148,7 +152,9 @@ final class CategoryService
                 $roots[] = $cat;
             }
         }
-        usort($roots, fn($a, $b) => (int)$a['sort_order'] - (int)$b['sort_order']);
+        usort($roots, static function ($a, $b) {
+            return (int)$a['sort_order'] - (int)$b['sort_order'];
+        });
         return $roots;
     }
 

@@ -136,6 +136,8 @@
   /* ── LAYOUT ────────────────────────────────────────────────── */
   --header-height:        72px;
   --header-height-mobile: 64px;
+  --header-h:             var(--header-height-mobile);
+  --header-h-relaxed:     var(--header-height);
   --container-max:        1200px;
   --container-content:    860px;
   --container-narrow:     640px;

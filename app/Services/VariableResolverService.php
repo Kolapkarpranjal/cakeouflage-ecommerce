@@ -53,7 +53,9 @@ final class VariableResolverService
      */
     public function buildMetaParameters(array $variables, array $context): array
     {
-        usort($variables, static fn(array $a, array $b): int => ((int)($a['parameter_order'] ?? 0)) <=> ((int)($b['parameter_order'] ?? 0)));
+        usort($variables, static function (array $a, array $b): int {
+            return ((int)($a['parameter_order'] ?? 0)) <=> ((int)($b['parameter_order'] ?? 0));
+        });
 
         $params = [];
         foreach ($variables as $variable) {

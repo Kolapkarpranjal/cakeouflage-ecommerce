@@ -1,98 +1,255 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // ── Scroll-aware header ──────────────────────────────────────────────────────
+  const body = document.body;
   const siteHeader = document.getElementById("siteHeader");
+  const announcementBar = document.getElementById("announcementBar");
+  const announcementClose = document.getElementById("announcementClose");
+  const desktopCategoriesItem = document.querySelector(".site-nav__item--mega");
+  const desktopCategoriesToggle = document.getElementById("desktopCategoriesToggle");
+  const drawer = document.getElementById("mobileDrawer");
+  const mobileMenuToggle = document.getElementById("mobileMenuToggle");
+  const mobileClose = document.getElementById("mobileClose");
+  const mobileBackdrop = document.getElementById("mobileBackdrop");
+  const searchOverlay = document.getElementById("searchOverlay");
+  const searchToggle = document.getElementById("searchToggle");
+  const searchClose = document.getElementById("searchClose");
+  const searchInput = document.getElementById("searchInput");
+  const cartCountDesktop = document.getElementById("cartCount");
+  const cartCountMobile = document.getElementById("mobileCartCount");
+  const desktopMediaQuery = window.matchMedia("(min-width: 1024px)");
+
+  const syncBodyState = () => {
+    const drawerOpen = drawer?.classList.contains("is-open");
+    const searchOpen = searchOverlay?.classList.contains("is-open");
+    body.classList.toggle("drawer-open", Boolean(drawerOpen || searchOpen));
+  };
+
   if (siteHeader) {
     const onScroll = () => {
       siteHeader.classList.toggle("is-scrolled", window.scrollY > 10);
     };
+
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll(); // run once on load in case page is already scrolled
+    onScroll();
   }
 
-  // ── Mobile drawer ────────────────────────────────────────────────────────────
-  const drawer = document.getElementById("mobileDrawer");
-  const mobileToggle = document.getElementById("mobileToggle");
-  const mobileClose = document.getElementById("mobileClose");
-  const mobileBackdrop = document.getElementById("mobileBackdrop");
+  announcementClose?.addEventListener("click", () => {
+    if (!announcementBar) return;
+    announcementBar.hidden = true;
+  });
+
+  const openDesktopMega = () => {
+    desktopCategoriesItem?.classList.add("is-open");
+    desktopCategoriesToggle?.setAttribute("aria-expanded", "true");
+  };
+
+  const closeDesktopMega = () => {
+    desktopCategoriesItem?.classList.remove("is-open");
+    desktopCategoriesToggle?.setAttribute("aria-expanded", "false");
+  };
+
+  if (desktopCategoriesItem && desktopCategoriesToggle) {
+    desktopCategoriesItem.addEventListener("mouseenter", openDesktopMega);
+    desktopCategoriesItem.addEventListener("mouseleave", closeDesktopMega);
+    desktopCategoriesItem.addEventListener("focusin", openDesktopMega);
+    desktopCategoriesItem.addEventListener("focusout", (event) => {
+      if (desktopCategoriesItem.contains(event.relatedTarget)) {
+        return;
+      }
+
+      closeDesktopMega();
+    });
+
+    desktopCategoriesToggle.addEventListener("click", (event) => {
+      event.preventDefault();
+
+      if (desktopCategoriesItem.classList.contains("is-open")) {
+        closeDesktopMega();
+      } else {
+        openDesktopMega();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!desktopCategoriesItem.contains(event.target)) {
+        closeDesktopMega();
+      }
+    });
+  }
+
+  const closeSearch = () => {
+    if (!searchOverlay) return;
+
+    searchOverlay.classList.remove("is-open");
+    searchOverlay.setAttribute("aria-hidden", "true");
+    searchOverlay.hidden = true;
+    searchToggle?.setAttribute("aria-expanded", "false");
+    syncBodyState();
+  };
 
   const openDrawer = () => {
     if (!drawer) return;
+
+    closeDesktopMega();
+    closeSearch();
     drawer.classList.add("is-open");
     drawer.setAttribute("aria-hidden", "false");
-    mobileToggle?.setAttribute("aria-expanded", "true");
-    mobileToggle?.classList.add("is-open");
-    document.body.style.overflow = "hidden";
+    mobileBackdrop?.classList.add("is-visible");
+    mobileMenuToggle?.setAttribute("aria-expanded", "true");
+    mobileMenuToggle?.classList.add("is-open");
+    syncBodyState();
+    window.setTimeout(() => mobileClose?.focus(), 60);
   };
 
   const closeDrawer = () => {
     if (!drawer) return;
+
     drawer.classList.remove("is-open");
     drawer.setAttribute("aria-hidden", "true");
-    mobileToggle?.setAttribute("aria-expanded", "false");
-    mobileToggle?.classList.remove("is-open");
-    document.body.style.overflow = "";
+    mobileBackdrop?.classList.remove("is-visible");
+    mobileMenuToggle?.setAttribute("aria-expanded", "false");
+    mobileMenuToggle?.classList.remove("is-open");
+    syncBodyState();
   };
 
-  mobileToggle?.addEventListener("click", openDrawer);
+  mobileMenuToggle?.addEventListener("click", () => {
+    if (drawer?.classList.contains("is-open")) {
+      closeDrawer();
+    } else {
+      openDrawer();
+    }
+  });
+
   mobileClose?.addEventListener("click", closeDrawer);
   mobileBackdrop?.addEventListener("click", closeDrawer);
 
-  // Close drawer on Escape
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closeDrawer();
+  const openSearch = () => {
+    if (!searchOverlay) return;
+
+    closeDrawer();
+    closeDesktopMega();
+    searchOverlay.hidden = false;
+    searchOverlay.classList.add("is-open");
+    searchOverlay.setAttribute("aria-hidden", "false");
+    searchToggle?.setAttribute("aria-expanded", "true");
+    syncBodyState();
+    window.setTimeout(() => searchInput?.focus(), 60);
+  };
+
+  searchToggle?.addEventListener("click", () => {
+    if (searchOverlay?.classList.contains("is-open")) {
+      closeSearch();
+    } else {
+      openSearch();
+    }
+  });
+
+  searchClose?.addEventListener("click", closeSearch);
+  searchOverlay?.addEventListener("click", (event) => {
+    if (event.target === searchOverlay) {
       closeSearch();
     }
   });
 
-  // ── Search overlay ───────────────────────────────────────────────────────────
-  const searchOverlay = document.getElementById("searchOverlay");
-  const searchToggle = document.getElementById("searchToggle");
-  const searchClose = document.getElementById("searchClose");
-  const searchBackdrop = document.getElementById("searchBackdrop");
-  const searchInput = searchOverlay?.querySelector(".search-input");
+  drawer?.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
 
-  const openSearch = () => {
-    if (!searchOverlay) return;
-    searchOverlay.classList.add("is-open");
-    searchToggle?.setAttribute("aria-expanded", "true");
-    document.body.style.overflow = "hidden";
-    // Focus the input after the CSS transition starts
-    setTimeout(() => searchInput?.focus(), 80);
-  };
-
-  const closeSearch = () => {
-    if (!searchOverlay) return;
-    searchOverlay.classList.remove("is-open");
-    searchToggle?.setAttribute("aria-expanded", "false");
-    document.body.style.overflow = "";
-  };
-
-  searchToggle?.addEventListener("click", openSearch);
-  searchClose?.addEventListener("click", closeSearch);
-  searchBackdrop?.addEventListener("click", closeSearch);
-
-  // ── Cart count sync ──────────────────────────────────────────────────────────
-  // Mirror desktop #cartCount into mobile #cartCountMobile
-  const cartCountDesktop = document.getElementById("cartCount");
-  const cartCountMobile = document.getElementById("cartCountMobile");
-
-  if (cartCountDesktop && cartCountMobile) {
-    // Use a MutationObserver so any update to the desktop bubble is automatically
-    // reflected in the mobile bubble without coupling cart.js to this file.
-    const observer = new MutationObserver(() => {
-      cartCountMobile.textContent = cartCountDesktop.textContent;
-    });
-    observer.observe(cartCountDesktop, { childList: true, characterData: true, subtree: true });
-
-    // Seed from localStorage immediately so mobile shows the right count on paint
-    const stored = localStorage.getItem("cakeouflage_cart_count");
-    if (stored !== null) {
-      const n = parseInt(stored, 10);
-      if (Number.isFinite(n)) {
-        cartCountDesktop.textContent = String(n);
-        cartCountMobile.textContent = String(n);
-      }
+    if (target.closest("a[href]")) {
+      closeDrawer();
     }
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const trigger = target.closest("[data-accordion-trigger]");
+    if (!trigger) return;
+
+    const panelId = trigger.getAttribute("data-accordion-trigger");
+    if (!panelId) return;
+
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+
+    const expanded = trigger.getAttribute("aria-expanded") === "true";
+    trigger.setAttribute("aria-expanded", String(!expanded));
+    panel.hidden = expanded;
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeDrawer();
+      closeSearch();
+      closeDesktopMega();
+    }
+  });
+
+  const syncViewportState = (mediaQuery) => {
+    if (mediaQuery.matches) {
+      closeDrawer();
+    } else {
+      closeDesktopMega();
+      closeSearch();
+    }
+  };
+
+  if (typeof desktopMediaQuery.addEventListener === "function") {
+    desktopMediaQuery.addEventListener("change", syncViewportState);
+  } else if (typeof desktopMediaQuery.addListener === "function") {
+    desktopMediaQuery.addListener(syncViewportState);
   }
+
+  syncViewportState(desktopMediaQuery);
+
+  const updateCartCount = (value) => {
+    const numericValue = Number.parseInt(String(value ?? "0"), 10);
+    const safeValue = Number.isFinite(numericValue) && numericValue > 0 ? numericValue : 0;
+    const textValue = String(safeValue);
+
+    try {
+      window.localStorage.setItem("cakeouflage_cart_count", textValue);
+    } catch (error) {
+      // Ignore storage failures so the badge still renders from in-memory state.
+    }
+
+    if (cartCountDesktop) {
+      cartCountDesktop.textContent = textValue;
+      cartCountDesktop.classList.toggle("has-items", safeValue > 0);
+    }
+
+    if (cartCountMobile) {
+      cartCountMobile.textContent = textValue;
+    }
+  };
+
+  if (cartCountDesktop) {
+    const observer = new MutationObserver(() => {
+      updateCartCount(cartCountDesktop.textContent);
+    });
+
+    observer.observe(cartCountDesktop, { childList: true, characterData: true, subtree: true });
+  }
+
+  try {
+    const storedCount = window.localStorage.getItem("cakeouflage_cart_count");
+    if (storedCount !== null) {
+      updateCartCount(storedCount);
+    } else {
+      updateCartCount(cartCountDesktop?.textContent);
+    }
+  } catch (error) {
+    updateCartCount(cartCountDesktop?.textContent);
+  }
+
+  document.addEventListener("cart:updated", (event) => {
+    const detail = event.detail ?? {};
+    const count =
+      detail?.data?.item_count ??
+      detail?.item_count ??
+      detail?.count ??
+      detail?.cart?.item_count;
+
+    updateCartCount(count);
+  });
 });

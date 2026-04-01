@@ -15,8 +15,10 @@ use PDOStatement;
  */
 final class Database
 {
-    private static ?PDO $pdo = null;
-    private static ?self $instance = null;
+    /** @var PDO|null */
+    private static $pdo = null;
+    /** @var self|null */
+    private static $instance = null;
 
     private function __construct() {}
 
@@ -102,7 +104,7 @@ final class Database
      *
      * @param  array<int|string,mixed> $params
      */
-    public function fetchScalar(string $sql, array $params = []): mixed
+    public function fetchScalar(string $sql, array $params = [])
     {
         $stmt = $this->run($sql, $params);
         $val  = $stmt->fetchColumn();

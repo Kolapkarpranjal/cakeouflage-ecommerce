@@ -85,12 +85,20 @@ final class ApiController
         }
 
         $sort = (string)($_GET['sort'] ?? 'latest');
-        $sortSql = match ($sort) {
-            'price_asc' => 'p.starting_price ASC',
-            'price_desc' => 'p.starting_price DESC',
-            'popular' => 'p.is_bestseller DESC, p.review_count DESC',
-            default => 'p.created_at DESC',
-        };
+        switch ($sort) {
+            case 'price_asc':
+                $sortSql = 'p.starting_price ASC';
+                break;
+            case 'price_desc':
+                $sortSql = 'p.starting_price DESC';
+                break;
+            case 'popular':
+                $sortSql = 'p.is_bestseller DESC, p.review_count DESC';
+                break;
+            default:
+                $sortSql = 'p.created_at DESC';
+                break;
+        }
 
         $page = max(1, (int)($_GET['page'] ?? 1));
         $limit = (int)($_GET['limit'] ?? self::DEFAULT_PAGE_SIZE);
@@ -261,6 +269,71 @@ final class ApiController
             'data' => [
                 'items' => $stmt instanceof \PDOStatement ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [],
             ],
+        ]);
+    }
+
+    public function courseDetail(string $slug): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+
+        $stmt = $pdo->prepare(
+            'SELECT id, title, slug, short_description, description, modules, duration_text, mode, fee_amount, image_url, cta_label, cta_url
+             FROM courses
+             WHERE slug = :slug AND is_active = 1
+             LIMIT 1'
+        );
+        $stmt->execute(['slug' => $slug]);
+        $course = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$course) {
+            Response::json(['success' => false, 'message' => 'Course not found'], 404);
+            return;
+        }
+
+        $batchStmt = $pdo->prepare(
+            'SELECT id, batch_name, starts_on, ends_on, seats_total, seats_available, fee_amount
+             FROM course_batches
+             WHERE course_id = :course_id AND is_active = 1
+             ORDER BY starts_on ASC
+             LIMIT 20'
+        );
+        $batchStmt->execute(['course_id' => (int)$course['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'course' => $course,
+                'batches' => $batchStmt->fetchAll(PDO::FETCH_ASSOC),
+            ],
+        ]);
+    }
+
+    public function courseBatches(string $slug): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+
+        $courseStmt = $pdo->prepare('SELECT id FROM courses WHERE slug = :slug AND is_active = 1 LIMIT 1');
+        $courseStmt->execute(['slug' => $slug]);
+        $courseId = (int)($courseStmt->fetchColumn() ?: 0);
+
+        if ($courseId <= 0) {
+            Response::json(['success' => false, 'message' => 'Course not found'], 404);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT id, batch_name, starts_on, ends_on, seats_total, seats_available, fee_amount
+             FROM course_batches
+             WHERE course_id = :course_id AND is_active = 1
+             ORDER BY starts_on ASC'
+        );
+        $stmt->execute(['course_id' => $courseId]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
         ]);
     }
 
@@ -862,6 +935,564 @@ final class ApiController
         ], 201);
     }
 
+    public function ordersList(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                o.id,
+                o.order_number,
+                o.order_status,
+                o.payment_status,
+                o.fulfilment_mode,
+                o.grand_total,
+                o.created_at,
+                COUNT(oi.id) AS item_count
+             FROM orders o
+             LEFT JOIN order_items oi ON oi.order_id = o.id
+             WHERE o.user_id = :user_id
+             GROUP BY o.id
+             ORDER BY o.created_at DESC'
+        );
+        $stmt->execute(['user_id' => (int)$user['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function orderDetail(string $id): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                id,
+                order_number,
+                order_status,
+                payment_status,
+                payment_method,
+                fulfilment_mode,
+                scheduled_slot,
+                scheduled_slot_label,
+                delivery_postal_code,
+                delivery_distance_km,
+                delivery_fee,
+                subtotal,
+                discount_total,
+                tax_total,
+                grand_total,
+                created_at,
+                updated_at
+             FROM orders
+             WHERE id = :id AND user_id = :user_id
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'id' => (int)$id,
+            'user_id' => (int)$user['id'],
+        ]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$order) {
+            Response::json(['success' => false, 'message' => 'Order not found'], 404);
+            return;
+        }
+
+        $itemsStmt = $pdo->prepare(
+            'SELECT
+                oi.id,
+                oi.product_id,
+                oi.variant_id,
+                oi.product_name_snapshot,
+                oi.variant_snapshot,
+                oi.unit_price,
+                oi.quantity,
+                oi.line_total,
+                p.slug AS product_slug
+             FROM order_items oi
+             LEFT JOIN products p ON p.id = oi.product_id
+             WHERE oi.order_id = :order_id
+             ORDER BY oi.id ASC'
+        );
+        $itemsStmt->execute(['order_id' => (int)$order['id']]);
+        $items = $itemsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $timeline = [
+            ['step' => 'created', 'timestamp' => (string)$order['created_at']],
+            ['step' => (string)$order['order_status'], 'timestamp' => (string)($order['updated_at'] ?? $order['created_at'])],
+        ];
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'order' => $order,
+                'items' => $items,
+                'timeline' => $timeline,
+            ],
+        ]);
+    }
+
+    public function wishlistList(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $wishlistId = $this->getOrCreateWishlistId($pdo, (int)$user['id']);
+        $stmt = $pdo->prepare(
+            'SELECT
+                wi.id,
+                wi.product_id,
+                wi.created_at,
+                p.name,
+                p.slug,
+                p.short_description,
+                p.starting_price,
+                p.featured_image,
+                p.availability_status
+             FROM wishlist_items wi
+             JOIN products p ON p.id = wi.product_id
+             WHERE wi.wishlist_id = :wishlist_id
+               AND p.deleted_at IS NULL
+             ORDER BY wi.created_at DESC'
+        );
+        $stmt->execute(['wishlist_id' => $wishlistId]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function wishlistAddItem(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $productId = (int)($input['product_id'] ?? 0);
+        if ($productId <= 0) {
+            Response::json(['success' => false, 'message' => 'product_id is required'], 422);
+            return;
+        }
+
+        $existsStmt = $pdo->prepare('SELECT id FROM products WHERE id = :id AND deleted_at IS NULL LIMIT 1');
+        $existsStmt->execute(['id' => $productId]);
+        if (!$existsStmt->fetchColumn()) {
+            Response::json(['success' => false, 'message' => 'Product not found'], 404);
+            return;
+        }
+
+        $wishlistId = $this->getOrCreateWishlistId($pdo, (int)$user['id']);
+        $stmt = $pdo->prepare(
+            'INSERT INTO wishlist_items (wishlist_id, product_id)
+             VALUES (:wishlist_id, :product_id)
+             ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP'
+        );
+        $stmt->execute([
+            'wishlist_id' => $wishlistId,
+            'product_id' => $productId,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Item saved to wishlist']);
+    }
+
+    public function wishlistDeleteItem(string $productId): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $wishlistId = $this->getOrCreateWishlistId($pdo, (int)$user['id']);
+        $stmt = $pdo->prepare('DELETE FROM wishlist_items WHERE wishlist_id = :wishlist_id AND product_id = :product_id');
+        $stmt->execute([
+            'wishlist_id' => $wishlistId,
+            'product_id' => (int)$productId,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Item removed from wishlist']);
+    }
+
+    public function accountProfileGet(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $profileStmt = $pdo->prepare('SELECT date_of_birth, anniversary_date, celebration_date FROM customer_profiles WHERE user_id = :user_id LIMIT 1');
+        $profileStmt->execute(['user_id' => (int)$user['id']]);
+        $profile = $profileStmt->fetch(PDO::FETCH_ASSOC) ?: [
+            'date_of_birth' => null,
+            'anniversary_date' => null,
+            'celebration_date' => null,
+        ];
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'user' => [
+                    'id' => (int)$user['id'],
+                    'full_name' => (string)$user['full_name'],
+                    'email' => (string)$user['email'],
+                    'phone' => (string)$user['phone'],
+                ],
+                'profile' => $profile,
+            ],
+        ]);
+    }
+
+    public function accountProfileUpdate(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $fullName = trim((string)($input['full_name'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $dob = trim((string)($input['dob'] ?? ''));
+
+        if ($fullName === '' || $phone === '') {
+            Response::json(['success' => false, 'message' => 'full_name and phone are required'], 422);
+            return;
+        }
+
+        $userStmt = $pdo->prepare('UPDATE users SET full_name = :full_name, phone = :phone, updated_at = NOW() WHERE id = :id');
+        $userStmt->execute([
+            'full_name' => $fullName,
+            'phone' => $phone,
+            'id' => (int)$user['id'],
+        ]);
+
+        $profileStmt = $pdo->prepare(
+            'INSERT INTO customer_profiles (user_id, date_of_birth)
+             VALUES (:user_id, :date_of_birth)
+             ON DUPLICATE KEY UPDATE date_of_birth = VALUES(date_of_birth), updated_at = NOW()'
+        );
+        $profileStmt->execute([
+            'user_id' => (int)$user['id'],
+            'date_of_birth' => $dob !== '' ? $dob : null,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Profile updated']);
+    }
+
+    public function accountAddressesList(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                id,
+                label,
+                recipient_name,
+                phone,
+                line1,
+                line2,
+                landmark,
+                city,
+                state,
+                postal_code,
+                is_default
+             FROM user_addresses
+             WHERE user_id = :user_id
+             ORDER BY is_default DESC, id DESC'
+        );
+        $stmt->execute(['user_id' => (int)$user['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function accountAddressCreate(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $payload = $this->normalizeAddressInput($input);
+        if ($payload === null) {
+            Response::json(['success' => false, 'message' => 'recipient_name, phone, line1, city, state, and postal_code are required'], 422);
+            return;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            if ((int)$payload['is_default'] === 1) {
+                $clearDefaultStmt = $pdo->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = :user_id');
+                $clearDefaultStmt->execute(['user_id' => (int)$user['id']]);
+            }
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO user_addresses (
+                    user_id, label, recipient_name, phone, line1, line2, landmark, city, state, postal_code, is_default
+                 ) VALUES (
+                    :user_id, :label, :recipient_name, :phone, :line1, :line2, :landmark, :city, :state, :postal_code, :is_default
+                 )'
+            );
+            $stmt->execute([
+                'user_id' => (int)$user['id'],
+                'label' => $payload['label'],
+                'recipient_name' => $payload['recipient_name'],
+                'phone' => $payload['phone'],
+                'line1' => $payload['line1'],
+                'line2' => $payload['line2'],
+                'landmark' => $payload['landmark'],
+                'city' => $payload['city'],
+                'state' => $payload['state'],
+                'postal_code' => $payload['postal_code'],
+                'is_default' => $payload['is_default'],
+            ]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Failed to create address'], 500);
+            return;
+        }
+
+        Response::json(['success' => true, 'message' => 'Address created'], 201);
+    }
+
+    public function accountAddressUpdate(string $id): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $addressId = (int)$id;
+        $existingStmt = $pdo->prepare('SELECT id FROM user_addresses WHERE id = :id AND user_id = :user_id LIMIT 1');
+        $existingStmt->execute(['id' => $addressId, 'user_id' => (int)$user['id']]);
+        if (!$existingStmt->fetchColumn()) {
+            Response::json(['success' => false, 'message' => 'Address not found'], 404);
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $payload = $this->normalizeAddressInput($input);
+        if ($payload === null) {
+            Response::json(['success' => false, 'message' => 'recipient_name, phone, line1, city, state, and postal_code are required'], 422);
+            return;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            if ((int)$payload['is_default'] === 1) {
+                $clearDefaultStmt = $pdo->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = :user_id');
+                $clearDefaultStmt->execute(['user_id' => (int)$user['id']]);
+            }
+
+            $stmt = $pdo->prepare(
+                'UPDATE user_addresses
+                 SET label = :label,
+                     recipient_name = :recipient_name,
+                     phone = :phone,
+                     line1 = :line1,
+                     line2 = :line2,
+                     landmark = :landmark,
+                     city = :city,
+                     state = :state,
+                     postal_code = :postal_code,
+                     is_default = :is_default,
+                     updated_at = NOW()
+                 WHERE id = :id AND user_id = :user_id'
+            );
+            $stmt->execute([
+                'label' => $payload['label'],
+                'recipient_name' => $payload['recipient_name'],
+                'phone' => $payload['phone'],
+                'line1' => $payload['line1'],
+                'line2' => $payload['line2'],
+                'landmark' => $payload['landmark'],
+                'city' => $payload['city'],
+                'state' => $payload['state'],
+                'postal_code' => $payload['postal_code'],
+                'is_default' => $payload['is_default'],
+                'id' => $addressId,
+                'user_id' => (int)$user['id'],
+            ]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Failed to update address'], 500);
+            return;
+        }
+
+        Response::json(['success' => true, 'message' => 'Address updated']);
+    }
+
+    public function accountAddressDelete(string $id): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $user = $this->getAuthenticatedCustomer($pdo);
+        if (!$user) {
+            return;
+        }
+
+        $stmt = $pdo->prepare('DELETE FROM user_addresses WHERE id = :id AND user_id = :user_id');
+        $stmt->execute([
+            'id' => (int)$id,
+            'user_id' => (int)$user['id'],
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Address removed']);
+    }
+
+    public function customCakeInquirySubmit(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $occasion = trim((string)($input['occasion'] ?? ''));
+        $eventDate = trim((string)($input['event_date'] ?? ''));
+        $message = trim((string)($input['message'] ?? ''));
+
+        if ($name === '' || $email === '' || $phone === '') {
+            Response::json(['success' => false, 'message' => 'name, email and phone are required'], 422);
+            return;
+        }
+
+        $encodedMessage = json_encode([
+            'occasion' => $occasion,
+            'event_date' => $eventDate,
+            'servings' => trim((string)($input['servings'] ?? '')),
+            'budget' => trim((string)($input['budget'] ?? '')),
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES);
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+             VALUES ("custom_cake", :name, :email, :phone, :message)'
+        );
+        $stmt->execute([
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'message' => $encodedMessage,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Custom cake inquiry submitted'], 201);
+    }
+
+    public function contactInquirySubmit(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $subject = trim((string)($input['subject'] ?? ''));
+        $message = trim((string)($input['message'] ?? ''));
+
+        if ($name === '' || $email === '' || $message === '') {
+            Response::json(['success' => false, 'message' => 'name, email and message are required'], 422);
+            return;
+        }
+
+        $encoded = json_encode([
+            'subject' => $subject,
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES);
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+             VALUES ("contact", :name, :email, :phone, :message)'
+        );
+        $stmt->execute([
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone !== '' ? $phone : 'NA',
+            'message' => $encoded,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Contact inquiry submitted'], 201);
+    }
+
+    public function courseInquirySubmit(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $workshop = trim((string)($input['workshop'] ?? ''));
+        $preferredDate = trim((string)($input['preferred_date'] ?? ''));
+        $message = trim((string)($input['message'] ?? ''));
+
+        if ($name === '' || $phone === '' || $workshop === '') {
+            Response::json(['success' => false, 'message' => 'name, phone and workshop are required'], 422);
+            return;
+        }
+
+        $encoded = json_encode([
+            'workshop' => $workshop,
+            'preferred_date' => $preferredDate,
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES);
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+             VALUES ("course", :name, :email, :phone, :message)'
+        );
+        $stmt->execute([
+            'name' => $name,
+            'email' => $email !== '' ? $email : 'na@local.invalid',
+            'phone' => $phone,
+            'message' => $encoded,
+        ]);
+
+        Response::json(['success' => true, 'message' => 'Course enquiry submitted'], 201);
+    }
+
     public function b2bInquiry(): void
     {
         $pdo = self::db(); if (!$pdo) return;
@@ -889,6 +1520,430 @@ final class ApiController
         ]);
 
         Response::json(['success' => true, 'message' => 'B2B enquiry submitted'], 201);
+    }
+
+    public function b2bAuthRegister(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+
+        $fullName = trim((string)($input['full_name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+        $companyName = trim((string)($input['company_name'] ?? ''));
+        $accountType = trim((string)($input['account_type'] ?? ''));
+        $companyPhone = trim((string)($input['company_phone'] ?? ''));
+        $companyEmail = trim((string)($input['company_email'] ?? ''));
+        $gstNumber = trim((string)($input['gst_number'] ?? ''));
+
+        $allowedTypes = ['corporate_client', 'business_buyer', 'reseller', 'cake_shop_owner'];
+        if (
+            $fullName === '' ||
+            $email === '' ||
+            $phone === '' ||
+            strlen($password) < 8 ||
+            $companyName === '' ||
+            !in_array($accountType, $allowedTypes, true)
+        ) {
+            Response::json(['success' => false, 'message' => 'Invalid B2B registration input'], 422);
+            return;
+        }
+
+        if ($companyPhone === '') {
+            $companyPhone = $phone;
+        }
+        if ($companyEmail === '') {
+            $companyEmail = $email;
+        }
+
+        $exists = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+        $exists->execute(['email' => $email]);
+        if ($exists->fetch()) {
+            Response::json(['success' => false, 'message' => 'Email already registered'], 409);
+            return;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            $userStmt = $pdo->prepare(
+                'INSERT INTO users (full_name, email, phone, password_hash, role)
+                 VALUES (:full_name, :email, :phone, :password_hash, "b2b_user")'
+            );
+            $userStmt->execute([
+                'full_name' => $fullName,
+                'email' => $email,
+                'phone' => $phone,
+                'password_hash' => password_hash($password, PASSWORD_BCRYPT),
+            ]);
+            $userId = (int)$pdo->lastInsertId();
+
+            $accountStmt = $pdo->prepare(
+                'INSERT INTO b2b_accounts (
+                    user_id, company_name, account_type, gst_number, company_phone, company_email, approval_status, notes
+                ) VALUES (
+                    :user_id, :company_name, :account_type, :gst_number, :company_phone, :company_email, "pending", :notes
+                )'
+            );
+            $accountStmt->execute([
+                'user_id' => $userId,
+                'company_name' => $companyName,
+                'account_type' => $accountType,
+                'gst_number' => $gstNumber !== '' ? $gstNumber : null,
+                'company_phone' => $companyPhone,
+                'company_email' => $companyEmail,
+                'notes' => trim((string)($input['notes'] ?? '')),
+            ]);
+
+            $inquiryStmt = $pdo->prepare(
+                'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+                 VALUES ("b2b_registration", :name, :email, :phone, :message)'
+            );
+            $inquiryStmt->execute([
+                'name' => $fullName,
+                'email' => $email,
+                'phone' => $phone,
+                'message' => json_encode([
+                    'company_name' => $companyName,
+                    'account_type' => $accountType,
+                    'gst_number' => $gstNumber,
+                    'company_phone' => $companyPhone,
+                    'company_email' => $companyEmail,
+                    'notes' => trim((string)($input['notes'] ?? '')),
+                ], JSON_UNESCAPED_SLASHES),
+            ]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Failed to submit B2B registration'], 500);
+            return;
+        }
+
+        Response::json([
+            'success' => true,
+            'message' => 'B2B registration submitted. Your account will be available after approval.',
+        ], 201);
+    }
+
+    public function b2bAuthLogin(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+        $email = trim((string)($input['email'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+
+        if ($email === '' || $password === '') {
+            Response::json(['success' => false, 'message' => 'Email and password are required'], 422);
+            return;
+        }
+
+        $rateLimiter = new AuthRateLimitService();
+        $bucketKey = $this->buildRateLimitBucket('b2b-login', $email);
+        if ($rateLimiter->isBlocked($pdo, 'b2b_login', $bucketKey)) {
+            Response::json(['success' => false, 'message' => 'Too many login attempts. Please try again later.'], 429);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                u.id,
+                u.full_name,
+                u.email,
+                u.role,
+                u.password_hash,
+                b.id AS b2b_account_id,
+                b.company_name,
+                b.approval_status
+             FROM users u
+             LEFT JOIN b2b_accounts b ON b.user_id = u.id
+             WHERE u.email = :email AND u.role = "b2b_user" AND u.deleted_at IS NULL
+             LIMIT 1'
+        );
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+            $rateLimiter->hit($pdo, 'b2b_login', $bucketKey, 6, 20);
+            Response::json(['success' => false, 'message' => 'Invalid credentials'], 401);
+            return;
+        }
+
+        $approvalStatus = (string)($user['approval_status'] ?? 'pending');
+        if ($approvalStatus !== 'approved') {
+            Response::json([
+                'success' => false,
+                'message' => 'Your B2B account is not approved yet.',
+                'data' => ['approval_status' => $approvalStatus],
+            ], 403);
+            return;
+        }
+
+        $rateLimiter->clear($pdo, 'b2b_login', $bucketKey);
+
+        $_SESSION['user_id'] = (int)$user['id'];
+        $_SESSION['user_role'] = 'b2b_user';
+        $_SESSION['b2b_account_id'] = (int)($user['b2b_account_id'] ?? 0);
+
+        $updateStmt = $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = :id');
+        $updateStmt->execute(['id' => $user['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'B2B login successful',
+            'data' => [
+                'user' => [
+                    'id' => (int)$user['id'],
+                    'full_name' => (string)$user['full_name'],
+                    'email' => (string)$user['email'],
+                    'role' => 'b2b_user',
+                ],
+                'account' => [
+                    'id' => (int)($user['b2b_account_id'] ?? 0),
+                    'company_name' => (string)($user['company_name'] ?? ''),
+                    'approval_status' => $approvalStatus,
+                ],
+            ],
+        ]);
+    }
+
+    public function b2bAuthMe(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $account = $this->getAuthenticatedB2bAccount($pdo);
+        if (!$account) {
+            return;
+        }
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => [
+                'user' => [
+                    'id' => (int)$account['user_id'],
+                    'full_name' => (string)$account['full_name'],
+                    'email' => (string)$account['email'],
+                    'phone' => (string)$account['phone'],
+                    'role' => 'b2b_user',
+                ],
+                'account' => [
+                    'id' => (int)$account['id'],
+                    'company_name' => (string)$account['company_name'],
+                    'account_type' => (string)$account['account_type'],
+                    'company_phone' => (string)$account['company_phone'],
+                    'company_email' => (string)$account['company_email'],
+                    'approval_status' => (string)$account['approval_status'],
+                    'credit_limit' => (float)($account['credit_limit'] ?? 0),
+                ],
+            ],
+        ]);
+    }
+
+    public function b2bAuthLogout(): void
+    {
+        unset($_SESSION['b2b_account_id']);
+        $this->authLogout();
+    }
+
+    public function b2bDashboardSummary(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $account = $this->getAuthenticatedB2bAccount($pdo, true);
+        if (!$account) {
+            return;
+        }
+
+        $accountId = (int)$account['id'];
+        $summary = [
+            'pending_quotes' => 0,
+            'accepted_quotes' => 0,
+            'orders_total' => 0,
+            'orders_completed' => 0,
+            'current_credit_limit' => (float)($account['credit_limit'] ?? 0),
+        ];
+
+        $pendingStmt = $pdo->prepare('SELECT COUNT(*) FROM b2b_quotes WHERE b2b_account_id = :account_id AND status IN ("requested", "drafted", "sent")');
+        $pendingStmt->execute(['account_id' => $accountId]);
+        $summary['pending_quotes'] = (int)$pendingStmt->fetchColumn();
+
+        $acceptedStmt = $pdo->prepare('SELECT COUNT(*) FROM b2b_quotes WHERE b2b_account_id = :account_id AND status = "accepted"');
+        $acceptedStmt->execute(['account_id' => $accountId]);
+        $summary['accepted_quotes'] = (int)$acceptedStmt->fetchColumn();
+
+        $ordersStmt = $pdo->prepare('SELECT COUNT(*) FROM b2b_orders WHERE b2b_account_id = :account_id');
+        $ordersStmt->execute(['account_id' => $accountId]);
+        $summary['orders_total'] = (int)$ordersStmt->fetchColumn();
+
+        $completedStmt = $pdo->prepare('SELECT COUNT(*) FROM b2b_orders WHERE b2b_account_id = :account_id AND order_status = "completed"');
+        $completedStmt->execute(['account_id' => $accountId]);
+        $summary['orders_completed'] = (int)$completedStmt->fetchColumn();
+
+        Response::json(['success' => true, 'message' => 'ok', 'data' => $summary]);
+    }
+
+    public function b2bDashboardQuotes(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $account = $this->getAuthenticatedB2bAccount($pdo, true);
+        if (!$account) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT id, quote_number, event_type, fulfilment_mode, scheduled_date, status, grand_total, created_at
+             FROM b2b_quotes
+             WHERE b2b_account_id = :account_id
+             ORDER BY created_at DESC
+             LIMIT 12'
+        );
+        $stmt->execute(['account_id' => (int)$account['id']]);
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function b2bDashboardQuoteRequest(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $account = $this->getAuthenticatedB2bAccount($pdo, true);
+        if (!$account) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $items = is_array($input['items'] ?? null) ? $input['items'] : [];
+        if (count($items) === 0) {
+            Response::json(['success' => false, 'message' => 'At least one item is required for quote request'], 422);
+            return;
+        }
+
+        $fulfilmentMode = (string)($input['fulfilment_mode'] ?? 'delivery');
+        if (!in_array($fulfilmentMode, ['delivery', 'pickup'], true)) {
+            Response::json(['success' => false, 'message' => 'Invalid fulfilment mode'], 422);
+            return;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            $quoteNumber = $this->generateOrderNumber('B2BQ');
+            $subtotal = 0.0;
+            $normalizedItems = [];
+
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $productId = (int)($item['product_id'] ?? 0);
+                $variantId = (int)($item['variant_id'] ?? 0);
+                $quantity = max(1, (int)($item['quantity'] ?? 1));
+                $customisationNote = trim((string)($item['customisation_note'] ?? ''));
+
+                if ($productId <= 0) {
+                    continue;
+                }
+
+                if ($variantId <= 0) {
+                    $defaultStmt = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = :product_id AND is_default = 1 AND is_active = 1 LIMIT 1');
+                    $defaultStmt->execute(['product_id' => $productId]);
+                    $variantId = (int)($defaultStmt->fetchColumn() ?: 0);
+                }
+
+                $variantStmt = $pdo->prepare(
+                    'SELECT id, product_id, price, discount_price
+                     FROM product_variants
+                     WHERE id = :id AND is_active = 1
+                     LIMIT 1'
+                );
+                $variantStmt->execute(['id' => $variantId]);
+                $variant = $variantStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$variant || (int)$variant['product_id'] !== $productId) {
+                    continue;
+                }
+
+                $unitPrice = (float)($variant['discount_price'] ?? 0) > 0 ? (float)$variant['discount_price'] : (float)$variant['price'];
+                $lineTotal = round($unitPrice * $quantity, 2);
+                $subtotal += $lineTotal;
+
+                $normalizedItems[] = [
+                    'product_id' => $productId,
+                    'variant_id' => $variantId,
+                    'quantity' => $quantity,
+                    'unit_price' => $unitPrice,
+                    'line_total' => $lineTotal,
+                    'customisation_note' => $customisationNote !== '' ? $customisationNote : null,
+                ];
+            }
+
+            if (count($normalizedItems) === 0) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                Response::json(['success' => false, 'message' => 'No valid quote items were provided'], 422);
+                return;
+            }
+
+            $quoteStmt = $pdo->prepare(
+                'INSERT INTO b2b_quotes (
+                    quote_number, b2b_account_id, event_type, fulfilment_mode, scheduled_date, status,
+                    subtotal, discount_total, tax_total, grand_total, admin_note
+                ) VALUES (
+                    :quote_number, :b2b_account_id, :event_type, :fulfilment_mode, :scheduled_date, "requested",
+                    :subtotal, 0, 0, :grand_total, :admin_note
+                )'
+            );
+            $quoteStmt->execute([
+                'quote_number' => $quoteNumber,
+                'b2b_account_id' => (int)$account['id'],
+                'event_type' => trim((string)($input['event_type'] ?? '')),
+                'fulfilment_mode' => $fulfilmentMode,
+                'scheduled_date' => trim((string)($input['scheduled_date'] ?? '')) !== '' ? (string)$input['scheduled_date'] : null,
+                'subtotal' => round($subtotal, 2),
+                'grand_total' => round($subtotal, 2),
+                'admin_note' => trim((string)($input['note'] ?? '')) !== '' ? (string)$input['note'] : null,
+            ]);
+            $quoteId = (int)$pdo->lastInsertId();
+
+            $itemStmt = $pdo->prepare(
+                'INSERT INTO b2b_quote_items (quote_id, product_id, variant_id, quantity, unit_price, line_total, customisation_note)
+                 VALUES (:quote_id, :product_id, :variant_id, :quantity, :unit_price, :line_total, :customisation_note)'
+            );
+
+            foreach ($normalizedItems as $item) {
+                $itemStmt->execute([
+                    'quote_id' => $quoteId,
+                    'product_id' => $item['product_id'],
+                    'variant_id' => $item['variant_id'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                    'line_total' => $item['line_total'],
+                    'customisation_note' => $item['customisation_note'],
+                ]);
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Failed to create quote request'], 500);
+            return;
+        }
+
+        Response::json([
+            'success' => true,
+            'message' => 'Quote request submitted',
+            'data' => [
+                'quote_number' => $quoteNumber,
+            ],
+        ], 201);
     }
 
     public function b2bQuoteRequest(): void
@@ -956,6 +2011,48 @@ final class ApiController
         return Request::json();
     }
 
+    /** @return array<string, mixed>|null */
+    private function getAuthenticatedB2bAccount(PDO $pdo, bool $requireApproved = false): ?array
+    {
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+        $role = (string)($_SESSION['user_role'] ?? '');
+        if ($userId <= 0 || $role !== 'b2b_user') {
+            Response::json(['success' => false, 'message' => 'B2B authentication required'], 401);
+            return null;
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                b.*,
+                u.full_name,
+                u.email,
+                u.phone,
+                u.id AS user_id
+             FROM b2b_accounts b
+             JOIN users u ON u.id = b.user_id
+             WHERE b.user_id = :user_id
+             LIMIT 1'
+        );
+        $stmt->execute(['user_id' => $userId]);
+        $account = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$account) {
+            Response::json(['success' => false, 'message' => 'B2B account not found'], 404);
+            return null;
+        }
+
+        if ($requireApproved && (string)$account['approval_status'] !== 'approved') {
+            Response::json([
+                'success' => false,
+                'message' => 'B2B account is not approved.',
+                'data' => ['approval_status' => (string)$account['approval_status']],
+            ], 403);
+            return null;
+        }
+
+        return $account;
+    }
+
     private function buildRateLimitBucket(string $scope, string $identifier): string
     {
         $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
@@ -990,6 +2087,72 @@ final class ApiController
         $insert = $pdo->prepare('INSERT INTO carts (session_id) VALUES (:session_id)');
         $insert->execute(['session_id' => $sessionId]);
         return (int)$pdo->lastInsertId();
+    }
+
+    /** @return array<string, mixed>|null */
+    private function getAuthenticatedCustomer(PDO $pdo): ?array
+    {
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+        $role = (string)($_SESSION['user_role'] ?? '');
+        if ($userId <= 0 || $role !== 'customer') {
+            Response::json(['success' => false, 'message' => 'Customer authentication required'], 401);
+            return null;
+        }
+
+        $stmt = $pdo->prepare('SELECT id, full_name, email, phone, role FROM users WHERE id = :id AND deleted_at IS NULL LIMIT 1');
+        $stmt->execute(['id' => $userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            Response::json(['success' => false, 'message' => 'User not found'], 404);
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function getOrCreateWishlistId(PDO $pdo, int $userId): int
+    {
+        $stmt = $pdo->prepare('SELECT id FROM wishlists WHERE user_id = :user_id LIMIT 1');
+        $stmt->execute(['user_id' => $userId]);
+        $existing = (int)($stmt->fetchColumn() ?: 0);
+        if ($existing > 0) {
+            return $existing;
+        }
+
+        $insert = $pdo->prepare('INSERT INTO wishlists (user_id) VALUES (:user_id)');
+        $insert->execute(['user_id' => $userId]);
+        return (int)$pdo->lastInsertId();
+    }
+
+    /** @param array<string, mixed> $input
+     *  @return array<string, mixed>|null
+     */
+    private function normalizeAddressInput(array $input): ?array
+    {
+        $recipientName = trim((string)($input['recipient_name'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $line1 = trim((string)($input['line1'] ?? ''));
+        $city = trim((string)($input['city'] ?? ''));
+        $state = trim((string)($input['state'] ?? ''));
+        $postalCode = trim((string)($input['postal_code'] ?? ''));
+
+        if ($recipientName === '' || $phone === '' || $line1 === '' || $city === '' || $state === '' || $postalCode === '') {
+            return null;
+        }
+
+        return [
+            'label' => trim((string)($input['label'] ?? '')) ?: null,
+            'recipient_name' => $recipientName,
+            'phone' => $phone,
+            'line1' => $line1,
+            'line2' => trim((string)($input['line2'] ?? '')) ?: null,
+            'landmark' => trim((string)($input['landmark'] ?? '')) ?: null,
+            'city' => $city,
+            'state' => $state,
+            'postal_code' => $postalCode,
+            'is_default' => (int)((int)($input['is_default'] ?? 0) === 1),
+        ];
     }
 
     /** @return array<string, mixed> */

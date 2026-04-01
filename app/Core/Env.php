@@ -6,7 +6,7 @@ namespace App\Core;
 final class Env
 {
     /** @var array<string, string> */
-    private static array $vars = [];
+    private static $vars = [];
 
     public static function load(string $path): void
     {
@@ -21,7 +21,7 @@ final class Env
 
         foreach ($lines as $line) {
             $trimmed = trim($line);
-            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+            if ($trimmed === '' || strpos($trimmed, '#') === 0) {
                 continue;
             }
 

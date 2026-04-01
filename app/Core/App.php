@@ -11,14 +11,14 @@ use App\Controllers\WebController;
 final class App
 {
     /** @var array<int, array{method:string, path:string, handler:array{0:object,1:string}}> */
-    private array $routes = [];
+    private $routes = [];
 
     public function __construct()
     {
-        $web = new WebController();
-        $api = new ApiController();
-        $adminApi = new AdminApiController();
-        $cron = new CronController();
+        $web = WebController::class;
+        $api = ApiController::class;
+        $adminApi = AdminApiController::class;
+        $cron = CronController::class;
 
         $this->routes = [
             ['method' => 'GET', 'path' => '/', 'handler' => [$web, 'home']],
@@ -47,17 +47,17 @@ final class App
             ['method' => 'GET', 'path' => '/b2b/bulk-orders', 'handler' => [$web, 'placeholder']],
             ['method' => 'GET', 'path' => '/b2b/corporate-gifting', 'handler' => [$web, 'placeholder']],
             ['method' => 'GET', 'path' => '/b2b/reseller', 'handler' => [$web, 'placeholder']],
-            ['method' => 'GET', 'path' => '/b2b/login', 'handler' => [$web, 'placeholder']],
-            ['method' => 'GET', 'path' => '/b2b/register', 'handler' => [$web, 'placeholder']],
-            ['method' => 'GET', 'path' => '/b2b/dashboard', 'handler' => [$web, 'placeholder']],
+            ['method' => 'GET', 'path' => '/b2b/login', 'handler' => [$web, 'b2bLogin']],
+            ['method' => 'GET', 'path' => '/b2b/register', 'handler' => [$web, 'b2bRegister']],
+            ['method' => 'GET', 'path' => '/b2b/dashboard', 'handler' => [$web, 'b2bDashboard']],
             ['method' => 'GET', 'path' => '/b2b/quote-request', 'handler' => [$web, 'placeholder']],
             ['method' => 'GET', 'path' => '/b2b/order-builder', 'handler' => [$web, 'placeholder']],
-            ['method' => 'GET', 'path' => '/custom-cake-inquiry', 'handler' => [$web, 'placeholder']],
+            ['method' => 'GET', 'path' => '/custom-cake-inquiry', 'handler' => [$web, 'customCakeInquiry']],
             ['method' => 'GET', 'path' => '/admin/login', 'handler' => [$web, 'adminLogin']],
             ['method' => 'GET', 'path' => '/admin/dashboard', 'handler' => [$web, 'adminDashboard']],
             ['method' => 'GET', 'path' => '/admin/products', 'handler' => [$web, 'adminProducts']],
             ['method' => 'GET', 'path' => '/admin/categories', 'handler' => [$web, 'adminCategories']],
-            ['method' => 'GET', 'path' => '/admin/courses', 'handler' => [$web, 'placeholder']],
+            ['method' => 'GET', 'path' => '/admin/courses', 'handler' => [$web, 'adminCourses']],
             ['method' => 'GET', 'path' => '/admin/orders', 'handler' => [$web, 'adminOrders']],
             ['method' => 'GET', 'path' => '/admin/customers', 'handler' => [$web, 'adminCustomers']],
             ['method' => 'GET', 'path' => '/admin/banners', 'handler' => [$web, 'adminBanners']],
@@ -83,6 +83,8 @@ final class App
             ['method' => 'GET', 'path' => '/api/catalog/products', 'handler' => [$api, 'products']],
             ['method' => 'GET', 'path' => '/api/catalog/products/:slug', 'handler' => [$api, 'product']],
             ['method' => 'GET', 'path' => '/api/catalog/courses', 'handler' => [$api, 'courses']],
+            ['method' => 'GET', 'path' => '/api/catalog/courses/:slug', 'handler' => [$api, 'courseDetail']],
+            ['method' => 'GET', 'path' => '/api/catalog/courses/:slug/batches', 'handler' => [$api, 'courseBatches']],
             ['method' => 'POST', 'path' => '/api/auth/register', 'handler' => [$api, 'authRegister']],
             ['method' => 'POST', 'path' => '/api/auth/login', 'handler' => [$api, 'authLogin']],
             ['method' => 'POST', 'path' => '/api/auth/forgot-password', 'handler' => [$api, 'authForgotPassword']],
@@ -98,8 +100,29 @@ final class App
             ['method' => 'GET', 'path' => '/api/fulfilment/slots', 'handler' => [$api, 'fulfilmentSlots']],
             ['method' => 'POST', 'path' => '/api/checkout/preview', 'handler' => [$api, 'checkoutPreview']],
             ['method' => 'POST', 'path' => '/api/orders/place', 'handler' => [$api, 'placeOrder']],
+            ['method' => 'GET', 'path' => '/api/orders', 'handler' => [$api, 'ordersList']],
+            ['method' => 'GET', 'path' => '/api/orders/:id', 'handler' => [$api, 'orderDetail']],
+            ['method' => 'GET', 'path' => '/api/wishlist', 'handler' => [$api, 'wishlistList']],
+            ['method' => 'POST', 'path' => '/api/wishlist/items', 'handler' => [$api, 'wishlistAddItem']],
+            ['method' => 'DELETE', 'path' => '/api/wishlist/items/:productId', 'handler' => [$api, 'wishlistDeleteItem']],
+            ['method' => 'GET', 'path' => '/api/account/profile', 'handler' => [$api, 'accountProfileGet']],
+            ['method' => 'PATCH', 'path' => '/api/account/profile', 'handler' => [$api, 'accountProfileUpdate']],
+            ['method' => 'GET', 'path' => '/api/account/addresses', 'handler' => [$api, 'accountAddressesList']],
+            ['method' => 'POST', 'path' => '/api/account/addresses', 'handler' => [$api, 'accountAddressCreate']],
+            ['method' => 'PATCH', 'path' => '/api/account/addresses/:id', 'handler' => [$api, 'accountAddressUpdate']],
+            ['method' => 'DELETE', 'path' => '/api/account/addresses/:id', 'handler' => [$api, 'accountAddressDelete']],
+            ['method' => 'POST', 'path' => '/api/inquiries/contact', 'handler' => [$api, 'contactInquirySubmit']],
+            ['method' => 'POST', 'path' => '/api/inquiries/course', 'handler' => [$api, 'courseInquirySubmit']],
+            ['method' => 'POST', 'path' => '/api/inquiries/custom-cake', 'handler' => [$api, 'customCakeInquirySubmit']],
             ['method' => 'POST', 'path' => '/api/b2b/inquiry', 'handler' => [$api, 'b2bInquiry']],
             ['method' => 'POST', 'path' => '/api/b2b/quote', 'handler' => [$api, 'b2bQuoteRequest']],
+            ['method' => 'POST', 'path' => '/api/b2b/auth/register', 'handler' => [$api, 'b2bAuthRegister']],
+            ['method' => 'POST', 'path' => '/api/b2b/auth/login', 'handler' => [$api, 'b2bAuthLogin']],
+            ['method' => 'POST', 'path' => '/api/b2b/auth/logout', 'handler' => [$api, 'b2bAuthLogout']],
+            ['method' => 'GET', 'path' => '/api/b2b/auth/me', 'handler' => [$api, 'b2bAuthMe']],
+            ['method' => 'GET', 'path' => '/api/b2b/dashboard/summary', 'handler' => [$api, 'b2bDashboardSummary']],
+            ['method' => 'GET', 'path' => '/api/b2b/dashboard/quotes', 'handler' => [$api, 'b2bDashboardQuotes']],
+            ['method' => 'POST', 'path' => '/api/b2b/dashboard/quote-request', 'handler' => [$api, 'b2bDashboardQuoteRequest']],
             ['method' => 'GET', 'path' => '/api/admin/dashboard/summary', 'handler' => [$api, 'adminDashboardSummary']],
             ['method' => 'POST', 'path' => '/api/admin/auth/login', 'handler' => [$adminApi, 'authLogin']],
             ['method' => 'POST', 'path' => '/api/admin/auth/logout', 'handler' => [$adminApi, 'authLogout']],
@@ -112,6 +135,10 @@ final class App
             ['method' => 'POST', 'path' => '/api/admin/categories', 'handler' => [$adminApi, 'categoriesCreate']],
             ['method' => 'PATCH', 'path' => '/api/admin/categories/:id', 'handler' => [$adminApi, 'categoriesUpdate']],
             ['method' => 'DELETE', 'path' => '/api/admin/categories/:id', 'handler' => [$adminApi, 'categoriesDelete']],
+            ['method' => 'GET', 'path' => '/api/admin/courses', 'handler' => [$adminApi, 'coursesList']],
+            ['method' => 'POST', 'path' => '/api/admin/courses', 'handler' => [$adminApi, 'coursesCreate']],
+            ['method' => 'PATCH', 'path' => '/api/admin/courses/:id', 'handler' => [$adminApi, 'coursesUpdate']],
+            ['method' => 'DELETE', 'path' => '/api/admin/courses/:id', 'handler' => [$adminApi, 'coursesDelete']],
             ['method' => 'GET', 'path' => '/api/admin/orders', 'handler' => [$adminApi, 'ordersList']],
             ['method' => 'GET', 'path' => '/api/admin/orders/export', 'handler' => [$adminApi, 'ordersExportCsv']],
             ['method' => 'GET', 'path' => '/api/admin/orders/:id', 'handler' => [$adminApi, 'ordersDetail']],
@@ -219,7 +246,11 @@ final class App
 
             if (preg_match($pattern, $uri, $matches) === 1) {
                 array_shift($matches);
-                call_user_func_array($route['handler'], $matches);
+                $handler = $route['handler'];
+                if (is_string($handler[0])) {
+                    $handler[0] = new $handler[0]();
+                }
+                call_user_func_array($handler, $matches);
                 return;
             }
         }
@@ -239,11 +270,11 @@ final class App
             return false;
         }
 
-        if (!str_starts_with($uri, '/api/') && !str_starts_with($uri, '/cron/')) {
+        if (!(strpos($uri, '/api/') === 0) && !(strpos($uri, '/cron/') === 0)) {
             return false;
         }
 
-        if (str_starts_with($uri, '/cron/')) {
+        if (strpos($uri, '/cron/') === 0) {
             return false;
         }
 

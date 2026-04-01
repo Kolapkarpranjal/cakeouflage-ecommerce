@@ -7,12 +7,16 @@ use PDO;
 
 final class SmtpTransportService
 {
+    /** @var array<string,mixed> */
+    private $settings;
+
     /** @var resource|null */
     private $socket = null;
 
     /** @param array<string,mixed> $settings */
-    public function __construct(private readonly array $settings)
+    public function __construct(array $settings)
     {
+        $this->settings = $settings;
     }
 
     public static function fromDatabase(PDO $pdo): self
@@ -48,7 +52,9 @@ final class SmtpTransportService
             throw new \RuntimeException('SMTP settings are incomplete or inactive');
         }
 
-        $recipients = array_values(array_filter(array_map(static fn(string $email): string => trim($email), $to)));
+        $recipients = array_values(array_filter(array_map(static function (string $email): string {
+            return trim($email);
+        }, $to)));
         if (count($recipients) === 0) {
             throw new \RuntimeException('At least one SMTP recipient is required');
         }
@@ -68,7 +74,9 @@ final class SmtpTransportService
         $boundary = 'cakeouflage-' . bin2hex(random_bytes(8));
         $headers = [
             'From: ' . $this->addressHeader($fromName, $fromEmail),
-            'To: ' . implode(', ', array_map(fn(string $email): string => '<' . $email . '>', $recipients)),
+            'To: ' . implode(', ', array_map(function (string $email): string {
+                return '<' . $email . '>';
+            }, $recipients)),
             'Subject: ' . $this->encodeHeader($subject),
             'MIME-Version: 1.0',
         ];

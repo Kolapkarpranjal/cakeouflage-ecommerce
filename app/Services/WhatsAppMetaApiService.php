@@ -5,9 +5,13 @@ namespace App\Services;
 
 final class WhatsAppMetaApiService
 {
+    /** @var array<string,mixed> */
+    private $settings;
+
     /** @param array<string,mixed> $settings */
-    public function __construct(private readonly array $settings)
+    public function __construct(array $settings)
     {
+        $this->settings = $settings;
     }
 
     public function isConfigured(): bool

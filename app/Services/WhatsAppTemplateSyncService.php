@@ -7,8 +7,12 @@ use PDO;
 
 final class WhatsAppTemplateSyncService
 {
-    public function __construct(private readonly WhatsAppMetaApiService $metaApi)
+    /** @var WhatsAppMetaApiService */
+    private $metaApi;
+
+    public function __construct(WhatsAppMetaApiService $metaApi)
     {
+        $this->metaApi = $metaApi;
     }
 
     /** @return array<string,mixed> */

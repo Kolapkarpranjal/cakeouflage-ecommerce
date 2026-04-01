@@ -84,7 +84,9 @@
 @media (min-width: 1024px) {
   /* Show desktop nav, hide hamburger */
   .site-nav          { display: flex !important; }
-  .mobile-toggle     { display: none !important; }
+  .mobile-menu-toggle { display: none !important; }
+  .header-action-btn--desktop-only { display: inline-flex !important; }
+  .header-cta { display: inline-flex !important; }
 
   .product-grid      { grid-template-columns: repeat(3, 1fr); }
   .category-grid     { grid-template-columns: repeat(3, 1fr); }
@@ -130,7 +132,7 @@
    ────────────────────────────────────────────────────────────── */
 @media print {
   .site-header, .site-footer, .breadcrumb,
-  .mobile-toggle, .admin-sidebar, .admin-topbar,
+  .mobile-menu-toggle, .admin-sidebar, .admin-topbar,
   .btn, .hero-cta-row, .announcement-bar { display: none !important; }
   body { font-size: 12pt; color: #000; background: #fff; }
   .container { max-width: 100%; }

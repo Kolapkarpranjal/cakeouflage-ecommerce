@@ -1,7 +1,7 @@
 <?php /* Cakeouflage — Course Page */ ?>
 
 <!-- COURSE HERO -->
-<section class="page-hero page-hero--course" aria-label="Cake workshop hero">
+<section class="page-hero page-hero--course" aria-label="Cake workshop hero" data-page="course">
   <div class="container">
     <div class="page-hero__inner">
       <span class="page-hero__eyebrow">✦ Cakeouflage Workshops</span>
@@ -64,7 +64,7 @@
       <div class="section-label">Our Programs</div>
       <h2 class="section-title">Choose Your Workshop</h2>
     </div>
-    <div class="course-programs-grid">
+    <div class="course-programs-grid" id="courseProgramsGrid">
 
       <article class="course-program-card">
         <div class="course-program-card__badge">Most Popular</div>
@@ -224,7 +224,7 @@
         </div>
         <label class="form-control">
           <span class="form-label">Workshop <span class="form-required">*</span></span>
-          <select name="workshop" required>
+          <select name="workshop" id="courseWorkshopSelect" required>
             <option value="">Select a workshop…</option>
             <option>Beginner Cake Workshop</option>
             <option>Festive Workshop Batch</option>

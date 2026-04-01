@@ -29,9 +29,47 @@ final class WebController
         View::render('b2b', ['title' => 'Corporate & Bulk Orders', 'breadcrumbs' => [['label' => 'B2B']]]);
     }
 
+    public function b2bLogin(): void
+    {
+        if ($this->hasB2bSession()) {
+            header('Location: /b2b/dashboard');
+            return;
+        }
+
+        View::render('b2b-login', ['title' => 'B2B Login', 'breadcrumbs' => [['label' => 'B2B Login']]]);
+    }
+
+    public function b2bRegister(): void
+    {
+        if ($this->hasB2bSession()) {
+            header('Location: /b2b/dashboard');
+            return;
+        }
+
+        View::render('b2b-register', ['title' => 'B2B Registration', 'breadcrumbs' => [['label' => 'B2B Registration']]]);
+    }
+
+    public function b2bDashboard(): void
+    {
+        if (!$this->hasB2bSession()) {
+            header('Location: /b2b/login');
+            return;
+        }
+
+        View::render('b2b-dashboard', ['title' => 'B2B Dashboard', 'breadcrumbs' => [['label' => 'B2B Dashboard']]]);
+    }
+
     public function contact(): void
     {
         View::render('contact', ['title' => 'Contact', 'breadcrumbs' => [['label' => 'Contact']]]);
+    }
+
+    public function customCakeInquiry(): void
+    {
+        View::render('custom-cake-inquiry', [
+            'title' => 'Custom Cake Inquiry',
+            'breadcrumbs' => [['label' => 'Custom Cake Inquiry']],
+        ]);
     }
 
     public function login(): void
@@ -126,7 +164,7 @@ final class WebController
                 $allowed = ['vegan', 'eggless', 'sugar_free', 'gluten_free'];
                 $tags    = array_intersect($tags, $allowed);
                 if ($tags) {
-                    $cols = implode(' AND ', array_map(fn($t) => "p.is_{$t} = 1", $tags));
+                    $cols = implode(' AND ', array_map(function ($t) { return "p.is_{$t} = 1"; }, $tags));
                     $filterSql .= " AND ($cols)";
                 }
             }
@@ -336,11 +374,13 @@ final class WebController
 
     public function courseDetail(string $slug): void
     {
-        View::render('placeholder', [
+        View::render('course-detail', [
             'title' => 'Course Detail',
-            'breadcrumbs' => [['label' => 'Course Detail']],
-            'pageTitle' => 'Course Detail',
-            'pagePath' => '/course/' . $slug,
+            'breadcrumbs' => [
+                ['label' => 'Course', 'href' => '/course'],
+                ['label' => 'Detail'],
+            ],
+            'courseSlug' => $slug,
         ]);
     }
 
@@ -399,6 +439,21 @@ final class WebController
             'layout' => 'admin',
             'adminTitle' => 'Categories',
             'adminSubtitle' => 'Manage parent collections and subcategories',
+        ]);
+    }
+
+    public function adminCourses(): void
+    {
+        if (!$this->hasAdminSession()) {
+            header('Location: /admin/login');
+            return;
+        }
+
+        View::render('admin-courses', [
+            'title' => 'Course Management',
+            'layout' => 'admin',
+            'adminTitle' => 'Courses',
+            'adminSubtitle' => 'Manage workshops, course pages, and enrollment-ready batches',
         ]);
     }
 
@@ -690,6 +745,11 @@ final class WebController
     private function hasAdminSession(): bool
     {
         return (int)($_SESSION['admin_id'] ?? 0) > 0;
+    }
+
+    private function hasB2bSession(): bool
+    {
+        return (int)($_SESSION['user_id'] ?? 0) > 0 && (string)($_SESSION['user_role'] ?? '') === 'b2b_user';
     }
 
     public function placeholder(): void

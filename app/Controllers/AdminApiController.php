@@ -527,6 +527,202 @@ final class AdminApiController
         Response::json(['success' => true, 'message' => 'Category archived']);
     }
 
+    public function coursesList(): void
+    {
+        if ($this->requireAdminId() === null) {
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+        $q = trim((string)($_GET['q'] ?? ''));
+        $limit = min(100, max(10, (int)($_GET['limit'] ?? 60)));
+
+        $sql = 'SELECT id, title, slug, short_description, description, modules, duration_text, mode, fee_amount, image_url, cta_label, cta_url, is_active, created_at
+                FROM courses
+                WHERE 1=1';
+        $params = [];
+
+        if ($q !== '') {
+            $sql .= ' AND (title LIKE :q OR slug LIKE :q OR short_description LIKE :q)';
+            $params['q'] = '%' . $q . '%';
+        }
+
+        $sql .= ' ORDER BY created_at DESC LIMIT :limit';
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)]]);
+    }
+
+    public function coursesCreate(): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $title = trim((string)($input['title'] ?? ''));
+        $slug = trim((string)($input['slug'] ?? ''));
+        $shortDescription = trim((string)($input['short_description'] ?? ''));
+        $description = trim((string)($input['description'] ?? ''));
+        $durationText = trim((string)($input['duration_text'] ?? ''));
+        $mode = trim((string)($input['mode'] ?? 'offline'));
+        $feeAmount = round((float)($input['fee_amount'] ?? 0), 2);
+        $imageUrl = trim((string)($input['image_url'] ?? ''));
+        $ctaLabel = trim((string)($input['cta_label'] ?? ''));
+        $ctaUrl = trim((string)($input['cta_url'] ?? ''));
+        $modules = trim((string)($input['modules'] ?? ''));
+
+        if ($title === '' || $slug === '' || $shortDescription === '' || $description === '' || $feeAmount <= 0) {
+            Response::json(['success' => false, 'message' => 'Missing required course fields'], 422);
+            return;
+        }
+        if (!in_array($mode, ['online', 'offline', 'hybrid'], true)) {
+            Response::json(['success' => false, 'message' => 'Invalid course mode'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+
+        $exists = $pdo->prepare('SELECT id FROM courses WHERE slug = :slug LIMIT 1');
+        $exists->execute(['slug' => $slug]);
+        if ($exists->fetchColumn()) {
+            Response::json(['success' => false, 'message' => 'Course slug already exists'], 409);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO courses (
+                title, slug, short_description, description, modules,
+                duration_text, mode, fee_amount, image_url, cta_label, cta_url, is_active
+            ) VALUES (
+                :title, :slug, :short_description, :description, :modules,
+                :duration_text, :mode, :fee_amount, :image_url, :cta_label, :cta_url, :is_active
+            )'
+        );
+        $stmt->execute([
+            'title' => $title,
+            'slug' => $slug,
+            'short_description' => $shortDescription,
+            'description' => $description,
+            'modules' => $modules !== '' ? $modules : null,
+            'duration_text' => $durationText !== '' ? $durationText : null,
+            'mode' => $mode,
+            'fee_amount' => $feeAmount,
+            'image_url' => $imageUrl !== '' ? $imageUrl : null,
+            'cta_label' => $ctaLabel !== '' ? $ctaLabel : null,
+            'cta_url' => $ctaUrl !== '' ? $ctaUrl : null,
+            'is_active' => (int)($input['is_active'] ?? 1) === 1 ? 1 : 0,
+        ]);
+
+        $courseId = (int)$pdo->lastInsertId();
+        $this->logAdminAction($pdo, $adminId, 'create_course', 'courses', $courseId, ['title' => $title]);
+
+        Response::json(['success' => true, 'message' => 'Course created'], 201);
+    }
+
+    public function coursesUpdate(string $id): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $courseId = (int)$id;
+        if ($courseId <= 0) {
+            Response::json(['success' => false, 'message' => 'Invalid course id'], 422);
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $fields = [
+            'title', 'slug', 'short_description', 'description', 'modules',
+            'duration_text', 'mode', 'fee_amount', 'image_url', 'cta_label', 'cta_url', 'is_active'
+        ];
+        $set = [];
+        $params = ['id' => $courseId];
+
+        foreach ($fields as $field) {
+            if (!array_key_exists($field, $input)) {
+                continue;
+            }
+            if ($field === 'mode' && !in_array((string)$input[$field], ['online', 'offline', 'hybrid'], true)) {
+                Response::json(['success' => false, 'message' => 'Invalid course mode'], 422);
+                return;
+            }
+            if ($field === 'fee_amount') {
+                $value = round((float)$input[$field], 2);
+                if ($value <= 0) {
+                    Response::json(['success' => false, 'message' => 'fee_amount must be greater than zero'], 422);
+                    return;
+                }
+            } elseif ($field === 'is_active') {
+                $value = (int)$input[$field] === 1 ? 1 : 0;
+            } else {
+                $value = trim((string)$input[$field]);
+            }
+            $set[] = $field . ' = :' . $field;
+            $params[$field] = $value;
+        }
+
+        if (count($set) === 0) {
+            Response::json(['success' => false, 'message' => 'No course update payload provided'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+
+        if (isset($params['slug'])) {
+            $slugStmt = $pdo->prepare('SELECT id FROM courses WHERE slug = :slug AND id <> :id LIMIT 1');
+            $slugStmt->execute(['slug' => $params['slug'], 'id' => $courseId]);
+            if ($slugStmt->fetchColumn()) {
+                Response::json(['success' => false, 'message' => 'Course slug already exists'], 409);
+                return;
+            }
+        }
+
+        $stmt = $pdo->prepare('UPDATE courses SET ' . implode(', ', $set) . ' WHERE id = :id');
+        $stmt->execute($params);
+        if ($stmt->rowCount() < 1) {
+            Response::json(['success' => false, 'message' => 'Course not found or unchanged'], 404);
+            return;
+        }
+
+        $this->logAdminAction($pdo, $adminId, 'update_course', 'courses', $courseId, $params);
+        Response::json(['success' => true, 'message' => 'Course updated']);
+    }
+
+    public function coursesDelete(string $id): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $courseId = (int)$id;
+        if ($courseId <= 0) {
+            Response::json(['success' => false, 'message' => 'Invalid course id'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->prepare('UPDATE courses SET is_active = 0 WHERE id = :id AND is_active = 1');
+        $stmt->execute(['id' => $courseId]);
+
+        if ($stmt->rowCount() < 1) {
+            Response::json(['success' => false, 'message' => 'Course not found or already inactive'], 404);
+            return;
+        }
+
+        $this->logAdminAction($pdo, $adminId, 'archive_course', 'courses', $courseId, []);
+        Response::json(['success' => true, 'message' => 'Course archived']);
+    }
+
     public function ordersList(): void
     {
         if ($this->requireAdminId() === null) {
@@ -1143,8 +1339,12 @@ final class AdminApiController
         $stmt = $pdo->prepare('SELECT id FROM product_images WHERE product_id = :product_id ORDER BY sort_order ASC, id ASC');
         $stmt->execute(['product_id' => $productId]);
         $existingRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $existingIds = array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $existingRows);
-        $existingIds = array_values(array_filter($existingIds, static fn(int $value): bool => $value > 0));
+        $existingIds = array_map(static function (array $row): int {
+            return (int)($row['id'] ?? 0);
+        }, $existingRows);
+        $existingIds = array_values(array_filter($existingIds, static function (int $value): bool {
+            return $value > 0;
+        }));
 
         if (count($existingIds) !== count($normalizedIds)) {
             Response::json(['success' => false, 'message' => 'ordered_ids count mismatch for product gallery'], 422);
@@ -2567,7 +2767,9 @@ final class AdminApiController
         }
 
         $input = $this->readJsonInput();
-        $ids = array_values(array_filter(array_map('intval', is_array($input['template_ids'] ?? null) ? $input['template_ids'] : []), static fn(int $value): bool => $value > 0));
+        $ids = array_values(array_filter(array_map('intval', is_array($input['template_ids'] ?? null) ? $input['template_ids'] : []), static function (int $value): bool {
+            return $value > 0;
+        }));
         if (count($ids) === 0) {
             Response::json(['success' => false, 'message' => 'template_ids are required'], 422);
             return;
@@ -3199,7 +3401,9 @@ final class AdminApiController
             }
         }
 
-        usort($items, static fn(array $a, array $b): int => ((int)$a['days_left']) <=> ((int)$b['days_left']));
+        usort($items, static function (array $a, array $b): int {
+            return ((int)$a['days_left']) <=> ((int)$b['days_left']);
+        });
         Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $items]]);
     }
 
@@ -4083,7 +4287,9 @@ final class AdminApiController
             ];
         }
 
-        usort($items, static fn(array $a, array $b): int => strcmp((string)$b['updated_at'], (string)$a['updated_at']));
+        usort($items, static function (array $a, array $b): int {
+            return strcmp((string)$b['updated_at'], (string)$a['updated_at']);
+        });
         return array_slice($items, 0, 200);
     }
 

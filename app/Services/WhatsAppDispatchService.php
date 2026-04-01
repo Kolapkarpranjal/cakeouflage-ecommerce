@@ -7,10 +7,18 @@ use PDO;
 
 final class WhatsAppDispatchService
 {
+    /** @var WhatsAppMetaApiService */
+    private $metaApi;
+
+    /** @var VariableResolverService */
+    private $resolver;
+
     public function __construct(
-        private readonly WhatsAppMetaApiService $metaApi,
-        private readonly VariableResolverService $resolver = new VariableResolverService()
+        WhatsAppMetaApiService $metaApi,
+        ?VariableResolverService $resolver = null
     ) {
+        $this->metaApi = $metaApi;
+        $this->resolver = $resolver ?: new VariableResolverService();
     }
 
     /** @param array<string,mixed> $context
@@ -83,7 +91,9 @@ final class WhatsAppDispatchService
     {
         $components = [];
 
-        $bodyVars = array_values(array_filter($variables, static fn(array $variable): bool => (string)($variable['component_scope'] ?? 'body') === 'body'));
+        $bodyVars = array_values(array_filter($variables, static function (array $variable): bool {
+            return (string)($variable['component_scope'] ?? 'body') === 'body';
+        }));
         if (count($bodyVars) > 0) {
             $components[] = [
                 'type' => 'body',
@@ -91,7 +101,9 @@ final class WhatsAppDispatchService
             ];
         }
 
-        $headerVars = array_values(array_filter($variables, static fn(array $variable): bool => (string)($variable['component_scope'] ?? '') === 'header'));
+        $headerVars = array_values(array_filter($variables, static function (array $variable): bool {
+            return (string)($variable['component_scope'] ?? '') === 'header';
+        }));
         if ((string)($template['header_type'] ?? 'none') === 'text' && count($headerVars) > 0) {
             $components[] = [
                 'type' => 'header',

@@ -14,21 +14,46 @@ if (PHP_SAPI === 'cli-server') {
     if (is_file($staticPath)) {
         // Map common extensions to MIME types the built-in server may miss
         $ext = strtolower(pathinfo($staticPath, PATHINFO_EXTENSION));
-        $mime = match ($ext) {
-            'css'  => 'text/css; charset=UTF-8',
-            'js'   => 'application/javascript; charset=UTF-8',
-            'svg'  => 'image/svg+xml',
-            'png'  => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
-            'webp' => 'image/webp',
-            'gif'  => 'image/gif',
-            'ico'  => 'image/x-icon',
-            'woff' => 'font/woff',
-            'woff2'=> 'font/woff2',
-            'ttf'  => 'font/ttf',
-            'json' => 'application/json; charset=UTF-8',
-            default => null,
-        };
+        $mime = null;
+        switch ($ext) {
+            case 'css':
+                $mime = 'text/css; charset=UTF-8';
+                break;
+            case 'js':
+                $mime = 'application/javascript; charset=UTF-8';
+                break;
+            case 'svg':
+                $mime = 'image/svg+xml';
+                break;
+            case 'png':
+                $mime = 'image/png';
+                break;
+            case 'jpg':
+            case 'jpeg':
+                $mime = 'image/jpeg';
+                break;
+            case 'webp':
+                $mime = 'image/webp';
+                break;
+            case 'gif':
+                $mime = 'image/gif';
+                break;
+            case 'ico':
+                $mime = 'image/x-icon';
+                break;
+            case 'woff':
+                $mime = 'font/woff';
+                break;
+            case 'woff2':
+                $mime = 'font/woff2';
+                break;
+            case 'ttf':
+                $mime = 'font/ttf';
+                break;
+            case 'json':
+                $mime = 'application/json; charset=UTF-8';
+                break;
+        }
         if ($mime !== null) {
             header('Content-Type: ' . $mime);
         }
@@ -38,7 +63,7 @@ if (PHP_SAPI === 'cli-server') {
 
 require __DIR__ . '/app/bootstrap.php';
 
-if (PHP_SAPI === 'cli' && isset($argv[1]) && is_string($argv[1]) && str_starts_with($argv[1], '/')) {
+if (PHP_SAPI === 'cli' && isset($argv[1]) && is_string($argv[1]) && strpos($argv[1], '/') === 0) {
 	$_SERVER['REQUEST_METHOD'] = 'GET';
 	$_SERVER['REQUEST_URI'] = $argv[1];
 	$query = parse_url($argv[1], PHP_URL_QUERY);

@@ -7,10 +7,18 @@ use PDO;
 
 final class WhatsAppTemplateApprovalService
 {
+    /** @var WhatsAppTemplateBuilderService */
+    private $builder;
+
+    /** @var WhatsAppMetaApiService */
+    private $metaApi;
+
     public function __construct(
-        private readonly WhatsAppTemplateBuilderService $builder,
-        private readonly WhatsAppMetaApiService $metaApi
+        WhatsAppTemplateBuilderService $builder,
+        WhatsAppMetaApiService $metaApi
     ) {
+        $this->builder = $builder;
+        $this->metaApi = $metaApi;
     }
 
     /** @return array<string,mixed> */

@@ -1,5 +1,5 @@
 <?php /* Cakeouflage — Contact Page */ ?>
-<section class="page-hero page-hero--contact" aria-label="Contact hero">
+<section class="page-hero page-hero--contact" aria-label="Contact hero" data-page="contact">
   <div class="container">
     <div class="page-hero__inner">
       <span class="page-hero__eyebrow">✦ Get in Touch</span>
