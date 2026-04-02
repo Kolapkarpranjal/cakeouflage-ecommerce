@@ -4,6 +4,7 @@ $adminLinks = [
     ['href' => '/admin/products', 'label' => 'Products'],
     ['href' => '/admin/categories', 'label' => 'Categories'],
     ['href' => '/admin/courses', 'label' => 'Courses'],
+    ['href' => '/admin/events', 'label' => 'Events'],
     ['href' => '/admin/bulk-import', 'label' => 'Bulk Import'],
     ['href' => '/admin/media', 'label' => 'Media Manager'],
     ['href' => '/admin/orders', 'label' => 'Orders'],

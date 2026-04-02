@@ -396,7 +396,7 @@ final class AdminApiController
 
         $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->query(
-            'SELECT c.id, c.parent_id, c.category_type, c.name, c.slug, c.description, c.is_active, c.sort_order,
+            'SELECT c.id, c.parent_id, "core" AS category_type, c.name, c.slug, c.description, c.is_active, c.sort_order,
                     p.name AS parent_name
              FROM categories c
              LEFT JOIN categories p ON p.id = c.parent_id
@@ -426,14 +426,13 @@ final class AdminApiController
 
         $pdo = self::db(); if (!$pdo) return;
         $stmt = $pdo->prepare(
-            'INSERT INTO categories (parent_id, category_type, name, slug, description, is_active, sort_order)
-             VALUES (:parent_id, :category_type, :name, :slug, :description, :is_active, :sort_order)'
+              'INSERT INTO categories (parent_id, name, slug, description, is_active, sort_order)
+               VALUES (:parent_id, :name, :slug, :description, :is_active, :sort_order)'
         );
 
         try {
             $stmt->execute([
                 'parent_id' => (int)($input['parent_id'] ?? 0) ?: null,
-                'category_type' => $categoryType,
                 'name' => $name,
                 'slug' => $slug,
                 'description' => $this->nullableString($input['description'] ?? null),
@@ -472,7 +471,6 @@ final class AdminApiController
         $stmt = $pdo->prepare(
             'UPDATE categories SET
                 parent_id = :parent_id,
-                category_type = :category_type,
                 name = :name,
                 slug = :slug,
                 description = :description,
@@ -484,7 +482,6 @@ final class AdminApiController
         try {
             $stmt->execute([
                 'parent_id' => (int)($input['parent_id'] ?? 0) ?: null,
-                'category_type' => $categoryType,
                 'name' => $name,
                 'slug' => $slug,
                 'description' => $this->nullableString($input['description'] ?? null),
@@ -721,6 +718,233 @@ final class AdminApiController
 
         $this->logAdminAction($pdo, $adminId, 'archive_course', 'courses', $courseId, []);
         Response::json(['success' => true, 'message' => 'Course archived']);
+    }
+
+    public function eventsList(): void
+    {
+        if ($this->requireAdminId() === null) {
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+        $q = trim((string)($_GET['q'] ?? ''));
+        $limit = min(120, max(10, (int)($_GET['limit'] ?? 60)));
+
+        $sql = 'SELECT id, title, slug, short_description, event_type, event_category, event_status,
+                       starts_at, ends_at, instructor_name, capacity, seats_available, is_published, created_at
+                FROM events
+                WHERE 1=1';
+        $params = [];
+
+        if ($q !== '') {
+            $sql .= ' AND (title LIKE :q OR slug LIKE :q OR instructor_name LIKE :q)';
+            $params['q'] = '%' . $q . '%';
+        }
+
+        $sql .= ' ORDER BY starts_at ASC LIMIT :limit';
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        Response::json(['success' => true, 'message' => 'ok', 'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)]]);
+    }
+
+    public function eventsCreate(): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $title = trim((string)($input['title'] ?? ''));
+        $slug = trim((string)($input['slug'] ?? ''));
+        $shortDescription = trim((string)($input['short_description'] ?? ''));
+        $fullDescription = trim((string)($input['full_description'] ?? ''));
+        $bannerImage = $this->nullableString($input['banner_image'] ?? null);
+        $instructorName = trim((string)($input['instructor_name'] ?? ''));
+        $startsAt = trim((string)($input['starts_at'] ?? ''));
+        $endsAt = $this->nullableString($input['ends_at'] ?? null);
+        $eventType = (string)($input['event_type'] ?? 'event');
+        $eventCategory = $this->nullableString($input['event_category'] ?? null);
+        $eventStatus = (string)($input['event_status'] ?? 'scheduled');
+        $locationText = $this->nullableString($input['location_text'] ?? null);
+        $onlineLink = $this->nullableString($input['online_link'] ?? null);
+        $capacity = max(1, (int)($input['capacity'] ?? 1));
+        $seatsAvailable = max(0, (int)($input['seats_available'] ?? $capacity));
+        $registrationCtaLabel = $this->nullableString($input['registration_cta_label'] ?? null);
+        $isPublished = (int)($input['is_published'] ?? 1) === 1 ? 1 : 0;
+
+        if ($title === '' || $slug === '' || $shortDescription === '' || $fullDescription === '' || $instructorName === '' || $startsAt === '') {
+            Response::json(['success' => false, 'message' => 'Missing required event fields'], 422);
+            return;
+        }
+        if (!in_array($eventType, ['webinar', 'event'], true)) {
+            Response::json(['success' => false, 'message' => 'Invalid event_type'], 422);
+            return;
+        }
+        if (!in_array($eventStatus, ['draft', 'scheduled', 'live', 'completed', 'cancelled'], true)) {
+            Response::json(['success' => false, 'message' => 'Invalid event_status'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+
+        $exists = $pdo->prepare('SELECT id FROM events WHERE slug = :slug LIMIT 1');
+        $exists->execute(['slug' => $slug]);
+        if ($exists->fetchColumn()) {
+            Response::json(['success' => false, 'message' => 'Event slug already exists'], 409);
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO events (
+                title, slug, short_description, full_description, banner_image,
+                instructor_name, starts_at, ends_at, event_type, event_category,
+                event_status, location_text, online_link, capacity, seats_available,
+                registration_cta_label, is_published
+            ) VALUES (
+                :title, :slug, :short_description, :full_description, :banner_image,
+                :instructor_name, :starts_at, :ends_at, :event_type, :event_category,
+                :event_status, :location_text, :online_link, :capacity, :seats_available,
+                :registration_cta_label, :is_published
+            )'
+        );
+        $stmt->execute([
+            'title' => $title,
+            'slug' => $slug,
+            'short_description' => $shortDescription,
+            'full_description' => $fullDescription,
+            'banner_image' => $bannerImage,
+            'instructor_name' => $instructorName,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'event_type' => $eventType,
+            'event_category' => $eventCategory,
+            'event_status' => $eventStatus,
+            'location_text' => $locationText,
+            'online_link' => $onlineLink,
+            'capacity' => $capacity,
+            'seats_available' => min($capacity, $seatsAvailable),
+            'registration_cta_label' => $registrationCtaLabel,
+            'is_published' => $isPublished,
+        ]);
+
+        $eventId = (int)$pdo->lastInsertId();
+        $this->logAdminAction($pdo, $adminId, 'create_event', 'events', $eventId, ['title' => $title]);
+
+        Response::json(['success' => true, 'message' => 'Event created'], 201);
+    }
+
+    public function eventsUpdate(string $id): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $eventId = (int)$id;
+        if ($eventId <= 0) {
+            Response::json(['success' => false, 'message' => 'Invalid event id'], 422);
+            return;
+        }
+
+        $input = $this->readJsonInput();
+        $fields = [
+            'title', 'slug', 'short_description', 'full_description', 'banner_image',
+            'instructor_name', 'starts_at', 'ends_at', 'event_type', 'event_category',
+            'event_status', 'location_text', 'online_link', 'capacity', 'seats_available',
+            'registration_cta_label', 'is_published'
+        ];
+        $set = [];
+        $params = ['id' => $eventId];
+
+        foreach ($fields as $field) {
+            if (!array_key_exists($field, $input)) {
+                continue;
+            }
+
+            if ($field === 'event_type') {
+                $value = (string)$input[$field];
+                if (!in_array($value, ['webinar', 'event'], true)) {
+                    Response::json(['success' => false, 'message' => 'Invalid event_type'], 422);
+                    return;
+                }
+            } elseif ($field === 'event_status') {
+                $value = (string)$input[$field];
+                if (!in_array($value, ['draft', 'scheduled', 'live', 'completed', 'cancelled'], true)) {
+                    Response::json(['success' => false, 'message' => 'Invalid event_status'], 422);
+                    return;
+                }
+            } elseif ($field === 'capacity' || $field === 'seats_available') {
+                $value = max(0, (int)$input[$field]);
+            } elseif ($field === 'is_published') {
+                $value = (int)$input[$field] === 1 ? 1 : 0;
+            } else {
+                $value = trim((string)$input[$field]);
+            }
+
+            $set[] = $field . ' = :' . $field;
+            $params[$field] = $value;
+        }
+
+        if (count($set) === 0) {
+            Response::json(['success' => false, 'message' => 'No event update payload provided'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+
+        if (isset($params['slug'])) {
+            $slugStmt = $pdo->prepare('SELECT id FROM events WHERE slug = :slug AND id <> :id LIMIT 1');
+            $slugStmt->execute(['slug' => $params['slug'], 'id' => $eventId]);
+            if ($slugStmt->fetchColumn()) {
+                Response::json(['success' => false, 'message' => 'Event slug already exists'], 409);
+                return;
+            }
+        }
+
+        if (isset($params['capacity']) && isset($params['seats_available']) && $params['seats_available'] > $params['capacity']) {
+            $params['seats_available'] = $params['capacity'];
+        }
+
+        $stmt = $pdo->prepare('UPDATE events SET ' . implode(', ', $set) . ' WHERE id = :id');
+        $stmt->execute($params);
+        if ($stmt->rowCount() < 1) {
+            Response::json(['success' => false, 'message' => 'Event not found or unchanged'], 404);
+            return;
+        }
+
+        $this->logAdminAction($pdo, $adminId, 'update_event', 'events', $eventId, $params);
+        Response::json(['success' => true, 'message' => 'Event updated']);
+    }
+
+    public function eventsDelete(string $id): void
+    {
+        $adminId = $this->requireAdminId();
+        if ($adminId === null) {
+            return;
+        }
+
+        $eventId = (int)$id;
+        if ($eventId <= 0) {
+            Response::json(['success' => false, 'message' => 'Invalid event id'], 422);
+            return;
+        }
+
+        $pdo = self::db(); if (!$pdo) return;
+        $stmt = $pdo->prepare('UPDATE events SET is_published = 0, event_status = "draft" WHERE id = :id');
+        $stmt->execute(['id' => $eventId]);
+        if ($stmt->rowCount() < 1) {
+            Response::json(['success' => false, 'message' => 'Event not found'], 404);
+            return;
+        }
+
+        $this->logAdminAction($pdo, $adminId, 'archive_event', 'events', $eventId, []);
+        Response::json(['success' => true, 'message' => 'Event archived']);
     }
 
     public function ordersList(): void
@@ -2730,7 +2954,7 @@ final class AdminApiController
                 $this->createWhatsAppTemplateVersion($pdo, $templateId, $adminId, 'Auto-generated default draft');
                 $pdo->commit();
                 $created[] = $preset['template_key'];
-            } catch (Throwable) {
+            } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }

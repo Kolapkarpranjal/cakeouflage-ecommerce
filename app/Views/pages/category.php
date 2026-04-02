@@ -152,7 +152,8 @@ $hasBanner   = !empty($category['banner_image']);
         </div>
         <?php else: ?>
         <?php foreach ($products as $p):
-          $thumb     = !empty($p['thumb'])         ? $p['thumb']         : '/client/assets/images/placeholder-cake.jpg';
+          $rawThumb  = !empty($p['thumb']) ? (string)$p['thumb'] : (string)($p['featured_image'] ?? '');
+          $thumb     = product_image_url($rawThumb, (string)($p['category_slug'] ?? $category['slug'] ?? ''));
           $name      = htmlspecialchars($p['name'],  ENT_QUOTES, 'UTF-8');
           $pSlug     = htmlspecialchars($p['slug'],  ENT_QUOTES, 'UTF-8');
           $minPrice  = number_format((float)($p['min_price'] ?? $p['starting_price'] ?? 0));
@@ -162,8 +163,9 @@ $hasBanner   = !empty($category['banner_image']);
         ?>
         <article class="product-card" data-id="<?= (int)$p['id'] ?>">
           <a class="product-card__image-wrap" href="/product/<?= $pSlug ?>" tabindex="-1" aria-hidden="true">
-            <img class="product-card__image"
-                 src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
+              <img class="product-card__image"
+                src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
+                onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($p['category_slug'] ?? $category['slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
                  alt="<?= $name ?>"
                  loading="lazy"
                  width="400" height="400" />

@@ -14,7 +14,8 @@ $origPrice      = $defaultVariant && !empty($defaultVariant['discount_price']) &
                   ? (float)$defaultVariant['price'] : null;
 $displayPrice   = $defaultVariant && !empty($defaultVariant['discount_price'])
                   ? (float)$defaultVariant['discount_price'] : $defaultPrice;
-$mainImage      = !empty($images) ? $images[0]['image_url'] : ($product['featured_image'] ?? '/client/assets/images/placeholder-cake.jpg');
+$rawMainImage   = !empty($images) ? (string)$images[0]['image_url'] : (string)($product['featured_image'] ?? '');
+$mainImage      = product_image_url($rawMainImage, (string)($product['category_slug'] ?? ''));
 $dietary        = $product['dietary_tag'] ?? 'regular';
 $leadHours      = (int)($product['lead_time_hours'] ?? 24);
 $waMsg          = rawurlencode("Hi! I'd like to order: " . $product['name'] . ". Please share availability and pricing.");
@@ -66,6 +67,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
           <div class="pdp__main-image">
             <img id="pdpMainImg"
                  src="<?= htmlspecialchars($mainImage, ENT_QUOTES, 'UTF-8') ?>"
+                onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
                  alt="<?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?>"
                  width="600" height="600"
                  loading="eager" />
@@ -78,8 +80,9 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
                     type="button"
                     role="option"
                     aria-selected="<?= $idx === 0 ? 'true' : 'false' ?>"
-                    onclick="pdpSetImage(this,'<?= htmlspecialchars($img['image_url'], ENT_QUOTES, 'UTF-8') ?>')">
-              <img src="<?= htmlspecialchars($img['image_url'], ENT_QUOTES, 'UTF-8') ?>"
+                      onclick="pdpSetImage(this,'<?= htmlspecialchars(product_image_url((string)$img['image_url'], (string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>')">
+                    <img src="<?= htmlspecialchars(product_image_url((string)$img['image_url'], (string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>"
+                     onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
                    alt="<?= htmlspecialchars($img['alt_text'] ?? $product['name'], ENT_QUOTES, 'UTF-8') ?>"
                    width="80" height="80" loading="lazy" />
             </button>
@@ -276,13 +279,14 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
       </div>
       <div class="product-grid product-grid--<?= min(count($related), 4) ?>">
         <?php foreach ($related as $rp):
-          $rThumb = !empty($rp['thumb']) ? $rp['thumb'] : '/client/assets/images/placeholder-cake.jpg';
+          $rThumb = product_image_url((string)($rp['thumb'] ?? $rp['featured_image'] ?? ''), (string)($product['category_slug'] ?? ''));
           $rPrice = number_format((float)($rp['min_price'] ?? $rp['starting_price'] ?? 0));
         ?>
         <article class="product-card">
           <a class="product-card__image-wrap" href="/product/<?= htmlspecialchars($rp['slug'], ENT_QUOTES, 'UTF-8') ?>">
             <img class="product-card__image"
                  src="<?= htmlspecialchars($rThumb, ENT_QUOTES, 'UTF-8') ?>"
+                onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
                  alt="<?= htmlspecialchars($rp['name'], ENT_QUOTES, 'UTF-8') ?>"
                  loading="lazy" width="400" height="400" />
           </a>

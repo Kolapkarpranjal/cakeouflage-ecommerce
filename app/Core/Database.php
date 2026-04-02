@@ -49,6 +49,7 @@ final class Database
         $user     = Env::get('DB_USER',     '') ?: Env::get('DB_USERNAME', 'root');
         $password = Env::get('DB_PASSWORD', '');
         $charset  = Env::get('DB_CHARSET',  'utf8mb4');
+        $connectTimeout = max(2, (int)Env::get('DB_CONNECT_TIMEOUT', '5'));
 
         $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset={$charset}";
 
@@ -57,6 +58,7 @@ final class Database
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
+                PDO::ATTR_TIMEOUT            => $connectTimeout,
             ]);
         } catch (PDOException $e) {
             // Throw so callers can handle gracefully — do not leak credentials in message

@@ -2577,6 +2577,174 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const initAdminEvents = () => {
+    const page = document.querySelector('[data-page="admin-events"]');
+    if (!page) {
+      return;
+    }
+
+    void withAdminGuard(async () => {
+      const form = document.getElementById("adminEventForm");
+      const status = document.getElementById("adminEventStatus");
+      const tableBody = document.querySelector("#adminEventsTable tbody");
+      const search = document.getElementById("adminEventSearch");
+      const resetBtn = document.getElementById("adminEventResetBtn");
+      let editingId = 0;
+
+      const toDatetimeLocal = (raw) => {
+        if (!raw) {
+          return "";
+        }
+        const date = new Date(raw);
+        if (Number.isNaN(date.getTime())) {
+          return "";
+        }
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      };
+
+      const clearForm = () => {
+        form.reset();
+        editingId = 0;
+        form.elements.id.value = "";
+        form.elements.is_published.checked = true;
+        form.elements.event_type.value = "event";
+        form.elements.event_status.value = "scheduled";
+        form.elements.capacity.value = "30";
+        form.elements.seats_available.value = "30";
+      };
+
+      const setFormFromItem = (item) => {
+        editingId = Number(item.id || 0);
+        form.elements.id.value = item.id || "";
+        form.elements.title.value = item.title || "";
+        form.elements.slug.value = item.slug || "";
+        form.elements.short_description.value = item.short_description || "";
+        form.elements.full_description.value = item.full_description || item.short_description || "";
+        form.elements.event_type.value = item.event_type || "event";
+        form.elements.event_status.value = item.event_status || "scheduled";
+        form.elements.event_category.value = item.event_category || "";
+        form.elements.instructor_name.value = item.instructor_name || "";
+        form.elements.starts_at.value = toDatetimeLocal(item.starts_at);
+        form.elements.ends_at.value = toDatetimeLocal(item.ends_at);
+        form.elements.location_text.value = item.location_text || "";
+        form.elements.online_link.value = item.online_link || "";
+        form.elements.capacity.value = item.capacity || 30;
+        form.elements.seats_available.value = item.seats_available || 0;
+        form.elements.banner_image.value = item.banner_image || "";
+        form.elements.registration_cta_label.value = item.registration_cta_label || "";
+        form.elements.is_published.checked = Number(item.is_published) === 1;
+      };
+
+      const loadEvents = async () => {
+        const q = search?.value?.trim() || "";
+        const payload = await utils.apiGet(`/api/admin/events?limit=120&q=${encodeURIComponent(q)}`);
+        const items = payload.data?.items || [];
+
+        if (!items.length) {
+          tableBody.innerHTML = '<tr><td colspan="6">No events found.</td></tr>';
+          tableBody.dataset.cache = "[]";
+          return;
+        }
+
+        tableBody.innerHTML = items
+          .map((item) => `
+            <tr>
+              <td>${item.title}</td>
+              <td>${item.event_type}</td>
+              <td>${item.event_status}</td>
+              <td>${item.starts_at || "-"}</td>
+              <td>${item.seats_available || 0}/${item.capacity || 0}</td>
+              <td>
+                <button class="btn btn--secondary" type="button" data-action="edit" data-id="${item.id}">Edit</button>
+                <button class="btn btn--secondary" type="button" data-action="archive" data-id="${item.id}">Archive</button>
+              </td>
+            </tr>
+          `)
+          .join("");
+
+        tableBody.dataset.cache = JSON.stringify(items);
+      };
+
+      tableBody?.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+          return;
+        }
+
+        const action = target.dataset.action;
+        const id = Number(target.dataset.id || 0);
+        if (!action || id <= 0) {
+          return;
+        }
+
+        if (action === "edit") {
+          const payload = await utils.apiGet(`/api/admin/events?limit=120`);
+          const item = (payload.data?.items || []).find((entry) => Number(entry.id) === id);
+          if (item) {
+            setFormFromItem(item);
+            status.textContent = "Editing selected event.";
+          }
+          return;
+        }
+
+        if (action === "archive") {
+          if (!window.confirm("Archive this event?")) {
+            return;
+          }
+          try {
+            await utils.apiDelete(`/api/admin/events/${id}`);
+            status.textContent = "Event archived.";
+            if (editingId === id) {
+              clearForm();
+            }
+            await loadEvents();
+          } catch (error) {
+            status.textContent = error.message;
+          }
+        }
+      });
+
+      form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const payload = Object.fromEntries(new FormData(form).entries());
+        payload.slug = payload.slug || toSlug(payload.title);
+        payload.is_published = form.elements.is_published.checked ? 1 : 0;
+
+        try {
+          if (editingId > 0) {
+            await utils.apiPatch(`/api/admin/events/${editingId}`, payload);
+            status.textContent = "Event updated.";
+          } else {
+            await utils.apiPost("/api/admin/events", payload);
+            status.textContent = "Event created.";
+          }
+          clearForm();
+          await loadEvents();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      resetBtn?.addEventListener("click", () => {
+        clearForm();
+        status.textContent = "Form reset.";
+      });
+
+      search?.addEventListener("input", () => {
+        void loadEvents();
+      });
+
+      form?.elements?.title?.addEventListener("blur", () => {
+        if (!form.elements.slug.value.trim()) {
+          form.elements.slug.value = toSlug(form.elements.title.value);
+        }
+      });
+
+      await loadEvents();
+    });
+  };
+
   const initAdminReports = () => {
     const page = document.querySelector('[data-page="admin-reports"]');
     if (!page) {
@@ -2599,6 +2767,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initAdminProducts();
   initAdminCategories();
   initAdminCourses();
+  initAdminEvents();
   initAdminOrders();
   initAdminFinanceDashboard();
   initAdminInvoices();

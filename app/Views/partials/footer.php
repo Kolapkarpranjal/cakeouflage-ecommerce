@@ -1,3 +1,27 @@
+<?php
+$contactPhoneDisplay = (string)$siteConfig['contact']['phone'];
+$contactPhoneHref = preg_replace('/[^0-9+]/', '', $contactPhoneDisplay) ?: '+919999999999';
+$whatsappDigits = preg_replace('/\D+/', '', $contactPhoneDisplay) ?: '919999999999';
+if (strlen($whatsappDigits) === 10) {
+    $whatsappDigits = '91' . $whatsappDigits;
+}
+$whatsappLink = 'https://wa.me/' . $whatsappDigits . '?text=' . rawurlencode('Hi Cakeouflage! I would like to place a cake order.');
+?>
+<div class="floating-contact-rail" aria-label="Quick contact actions">
+  <a href="tel:<?= htmlspecialchars($contactPhoneHref, ENT_QUOTES, 'UTF-8') ?>" class="floating-contact-rail__link floating-contact-rail__link--call" aria-label="Call Cakeouflage">
+    <span class="floating-contact-rail__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.36 2 2 0 0 1 3.58 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    </span>
+    <span class="floating-contact-rail__label">Call</span>
+  </a>
+  <a href="<?= htmlspecialchars($whatsappLink, ENT_QUOTES, 'UTF-8') ?>" class="floating-contact-rail__link floating-contact-rail__link--whatsapp" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Cakeouflage">
+    <span class="floating-contact-rail__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.86-2.03-.96-.27-.1-.47-.15-.67.15-.2.29-.77.96-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.18-.29-.02-.45.13-.6.13-.13.3-.35.44-.52.15-.17.2-.29.3-.49.1-.2.05-.37-.03-.52-.07-.15-.66-1.61-.91-2.21-.24-.57-.48-.49-.66-.5l-.57-.01c-.2 0-.52.08-.79.38-.27.29-1.03 1.01-1.03 2.47 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.2 5.08 4.49.71.3 1.26.49 1.69.62.72.23 1.37.19 1.88.12.57-.09 1.76-.72 2-1.41.25-.69.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35Z"/><path d="M20.52 3.49A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.46-1.69a11.89 11.89 0 0 0 5.59 1.43h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.43-8.36Zm-8.47 18.24h-.01a9.9 9.9 0 0 1-5.05-1.39l-.36-.21-3.83 1 1.02-3.74-.23-.38a9.84 9.84 0 0 1-1.52-5.23C2.07 6.33 6.5 1.9 11.95 1.9c2.63 0 5.1 1.02 6.96 2.89a9.8 9.8 0 0 1 2.89 6.97c0 5.45-4.43 9.88-9.87 9.88Z"/></svg>
+    </span>
+    <span class="floating-contact-rail__label">WhatsApp</span>
+  </a>
+</div>
+
 <footer class="site-footer" aria-label="Site Footer">
   <div class="container site-footer__inner">
 
@@ -58,7 +82,7 @@
         </div>
       </form>
       <div class="site-footer__contact">
-        <a href="tel:<?= htmlspecialchars((string)$siteConfig['contact']['phone'], ENT_QUOTES, 'UTF-8') ?>" class="site-footer__contact-item">
+        <a href="tel:<?= htmlspecialchars($contactPhoneHref, ENT_QUOTES, 'UTF-8') ?>" class="site-footer__contact-item">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.36 2 2 0 0 1 3.58 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
           <?= htmlspecialchars((string)$siteConfig['contact']['phone'], ENT_QUOTES, 'UTF-8') ?>
         </a>

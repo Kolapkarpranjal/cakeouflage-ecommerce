@@ -24,6 +24,11 @@ final class WebController
         View::render('course', ['title' => 'Cake Making Course', 'breadcrumbs' => [['label' => 'Course']]]);
     }
 
+    public function events(): void
+    {
+        View::render('events', ['title' => 'Webinars & Events', 'breadcrumbs' => [['label' => 'Events']]]);
+    }
+
     public function b2b(): void
     {
         View::render('b2b', ['title' => 'Corporate & Bulk Orders', 'breadcrumbs' => [['label' => 'B2B']]]);
@@ -193,7 +198,8 @@ final class WebController
                 LEFT JOIN (SELECT product_id, MIN(price) AS price
                            FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
                 WHERE p.collection_category_id IN ($idPlaceholders)
-                  AND p.is_active = 1
+                                    AND p.deleted_at IS NULL
+                                    AND p.availability_status != 'draft'
                 $filterSql
             ";
             $args = array_merge($descIds, $filterArgs);
@@ -214,7 +220,8 @@ final class WebController
                 LEFT JOIN (SELECT product_id, MIN(price) AS price
                            FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
                 WHERE p.collection_category_id IN ($idPlaceholders)
-                  AND p.is_active = 1
+                                    AND p.deleted_at IS NULL
+                                    AND p.availability_status != 'draft'
                 $filterSql
                 GROUP BY p.id
                 ORDER BY $sort
@@ -267,7 +274,9 @@ final class WebController
             LEFT JOIN categories c   ON c.id = p.collection_category_id
             LEFT JOIN categories pc  ON pc.id = c.parent_id
             LEFT JOIN categories gp  ON gp.id = pc.parent_id
-            WHERE p.slug = ? AND p.is_active = 1
+                        WHERE p.slug = ?
+                            AND p.deleted_at IS NULL
+                            AND p.availability_status != 'draft'
             LIMIT 1
         ", [$slug]);
 
@@ -307,7 +316,10 @@ final class WebController
                    (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
             FROM products p
             LEFT JOIN product_variants pv ON pv.product_id = p.id
-            WHERE p.collection_category_id = ? AND p.id != ? AND p.is_active = 1
+                        WHERE p.collection_category_id = ?
+                            AND p.id != ?
+                            AND p.deleted_at IS NULL
+                            AND p.availability_status != 'draft'
             GROUP BY p.id
             ORDER BY RAND()
             LIMIT 6
@@ -384,6 +396,18 @@ final class WebController
         ]);
     }
 
+    public function eventDetail(string $slug): void
+    {
+        View::render('event-detail', [
+            'title' => 'Event Detail',
+            'breadcrumbs' => [
+                ['label' => 'Events', 'href' => '/events'],
+                ['label' => 'Detail'],
+            ],
+            'eventSlug' => $slug,
+        ]);
+    }
+
     public function adminLogin(): void
     {
         if ($this->hasAdminSession()) {
@@ -454,6 +478,21 @@ final class WebController
             'layout' => 'admin',
             'adminTitle' => 'Courses',
             'adminSubtitle' => 'Manage workshops, course pages, and enrollment-ready batches',
+        ]);
+    }
+
+    public function adminEvents(): void
+    {
+        if (!$this->hasAdminSession()) {
+            header('Location: /admin/login');
+            return;
+        }
+
+        View::render('admin-events', [
+            'title' => 'Event Management',
+            'layout' => 'admin',
+            'adminTitle' => 'Events & Webinars',
+            'adminSubtitle' => 'Create and publish webinars and live events for frontend registration',
         ]);
     }
 

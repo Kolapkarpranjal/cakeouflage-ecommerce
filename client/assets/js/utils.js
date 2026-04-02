@@ -1,4 +1,5 @@
 window.CakeouflageUtils = {
+  productPlaceholder: "/client/assets/images/placeholders/product-generic.svg",
   getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
   },
@@ -12,18 +13,40 @@ window.CakeouflageUtils = {
     const amount = Number(value || 0);
     return `Rs ${amount.toFixed(2)}`;
   },
+  safeImage(url, fallback = "") {
+    const value = String(url || "").trim();
+    if (!value) {
+      return fallback || this.productPlaceholder;
+    }
+    return value;
+  },
   async apiRequest(url, options = {}) {
+    const timeoutMs = Number(options.timeout || 12000);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const csrfToken = this.getCsrfToken();
     const method = String(options.method || "GET").toUpperCase();
-    const response = await fetch(url, {
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        ...(method !== "GET" && csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-        ...(options.headers || {})
-      },
-      ...options
-    });
+    let response;
+
+    try {
+      response = await fetch(url, {
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          ...(method !== "GET" && csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          ...(options.headers || {})
+        },
+        ...options,
+        signal: controller.signal
+      });
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        throw new Error("Request timed out. Please try again.");
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
 
     let payload = null;
     try {
@@ -40,7 +63,7 @@ window.CakeouflageUtils = {
     return payload;
   },
   apiGet(url) {
-    return this.apiRequest(url, { method: "GET" });
+    return this.apiRequest(url, { method: "GET", timeout: 10000 });
   },
   apiPost(url, body = {}) {
     return this.apiRequest(url, {

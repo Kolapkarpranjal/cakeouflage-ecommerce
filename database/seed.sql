@@ -35,6 +35,8 @@ TRUNCATE TABLE b2b_addresses;
 TRUNCATE TABLE b2b_accounts;
 TRUNCATE TABLE course_batches;
 TRUNCATE TABLE courses;
+TRUNCATE TABLE event_registrations;
+TRUNCATE TABLE events;
 TRUNCATE TABLE inquiries;
 TRUNCATE TABLE pages;
 TRUNCATE TABLE banners;
@@ -60,11 +62,32 @@ TRUNCATE TABLE settings;
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO admins (full_name, email, password_hash, role) VALUES
-('Cakeouflage Super Admin', 'admin@cakeouflage.com', '$2y$10$9q4VYEEYwBbti9S3Aq8S4eTF9vjxj3DgQ8C1QKQk6lXnY9sDb2O5S', 'super_admin');
+('Cakeouflage Super Admin', 'admin@cakeouflage.com', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'super_admin');
 
 INSERT INTO users (full_name, email, phone, password_hash, role) VALUES
-('Retail User Demo', 'customer@cakeouflage.com', '9999990001', '$2y$10$9q4VYEEYwBbti9S3Aq8S4eTF9vjxj3DgQ8C1QKQk6lXnY9sDb2O5S', 'customer'),
-('B2B User Demo', 'b2b@cakeouflage.com', '9999990002', '$2y$10$9q4VYEEYwBbti9S3Aq8S4eTF9vjxj3DgQ8C1QKQk6lXnY9sDb2O5S', 'b2b_user');
+('Retail User Demo', 'customer@cakeouflage.com', '9999990001', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('B2B User Demo', 'b2b@cakeouflage.com', '9999990002', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'b2b_user');
+
+INSERT INTO users (full_name, email, phone, password_hash, role) VALUES
+('Aarav Joshi', 'aarav.joshi@cakeouflage.demo', '9999990101', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Ishita Kulkarni', 'ishita.kulkarni@cakeouflage.demo', '9999990102', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Rohan Patil', 'rohan.patil@cakeouflage.demo', '9999990103', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Meera Shah', 'meera.shah@cakeouflage.demo', '9999990104', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Nikhil Deshmukh', 'nikhil.deshmukh@cakeouflage.demo', '9999990105', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Pooja Bhave', 'pooja.bhave@cakeouflage.demo', '9999990106', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Karan Naik', 'karan.naik@cakeouflage.demo', '9999990107', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Ananya Damle', 'ananya.damle@cakeouflage.demo', '9999990108', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Soham Wani', 'soham.wani@cakeouflage.demo', '9999990109', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Tanvi More', 'tanvi.more@cakeouflage.demo', '9999990110', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Vivaan Oak', 'vivaan.oak@cakeouflage.demo', '9999990111', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Kriti Sathe', 'kriti.sathe@cakeouflage.demo', '9999990112', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Rahul Tamhane', 'rahul.tamhane@cakeouflage.demo', '9999990113', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Sneha Nene', 'sneha.nene@cakeouflage.demo', '9999990114', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Yash Gadgil', 'yash.gadgil@cakeouflage.demo', '9999990115', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'customer'),
+('Corporate Demo Alpha', 'b2b.alpha@cakeouflage.demo', '9999990201', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'b2b_user'),
+('Corporate Demo Beta', 'b2b.beta@cakeouflage.demo', '9999990202', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'b2b_user'),
+('Corporate Demo Gamma', 'b2b.gamma@cakeouflage.demo', '9999990203', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'b2b_user'),
+('Corporate Demo Delta', 'b2b.delta@cakeouflage.demo', '9999990204', '$2y$10$Qmhn6uNsvEtq3sY7NSAWt.AH4JyqWFQL8eSeOL8KaZwXda4OfT2re', 'b2b_user');
 
 INSERT INTO categories (id, parent_id, name, slug, description, image, banner_image, menu_icon, sort_order, show_in_menu, is_featured, is_active, seo_title, seo_description) VALUES
 (1, NULL, 'Cakes', 'cakes', 'Premium cake collections for daily indulgence and celebrations.', '/assets/images/categories/cakes.jpg', '/assets/images/banners/cakes.jpg', 'cake', 1, 1, 1, 1, 'Cakes | Cakeouflage', 'Browse premium handcrafted cakes in Nashik.'),
@@ -173,10 +196,10 @@ INSERT INTO delivery_pincodes (postal_code, area_name, approx_distance_km, is_se
 ('422008', 'Nashik Outskirts', 24.7, 1, 0),
 ('422009', 'Regional Edge', 32.1, 0, 1);
 
-INSERT INTO banners (title, subtitle, image_url, cta_label, cta_url, page_key, sort_order, is_active) VALUES
-('Handcrafted Celebration Cakes', 'Premium bakery experience in Nashik', '/assets/images/banners/home-hero-1.jpg', 'Shop Cakes', '/category/cakes', 'home', 1, 1),
-('Designer Custom Cake Studio', 'From birthdays to weddings, made to your brief', '/assets/images/banners/home-hero-2.jpg', 'Explore Customised', '/category/customised-cakes', 'home', 2, 1),
-('Course Admissions Open', 'Beginner to professional cake workshops', '/assets/images/banners/home-hero-3.jpg', 'View Courses', '/course', 'home', 3, 1);
+INSERT INTO banners (title, subtitle, image_url, cta_label, cta_url, placement, sort_order) VALUES
+('Handcrafted Celebration Cakes', 'Premium bakery experience in Nashik', '/assets/images/banners/home-hero-1.jpg', 'Shop Cakes', '/category/cakes', 'home_hero', 1),
+('Designer Custom Cake Studio', 'From birthdays to weddings, made to your brief', '/assets/images/banners/home-hero-2.jpg', 'Explore Customised', '/category/customised-cakes', 'home_mid', 2),
+('Course Admissions Open', 'Beginner to professional cake workshops', '/assets/images/banners/home-hero-3.jpg', 'View Courses', '/course', 'course_top', 1);
 
 INSERT INTO pages (title, slug, content, seo_title, seo_description) VALUES
 ('About Cakeouflage', 'about', 'Cakeouflage is a premium artisanal pâtisserie crafting memorable celebration desserts in Nashik.', 'About Cakeouflage', 'Learn about Cakeouflage handcrafted bakery philosophy.'),
@@ -195,6 +218,26 @@ INSERT INTO course_batches (course_id, batch_name, starts_on, ends_on, seats_tot
 ((SELECT id FROM courses WHERE slug = 'eggless-baking-essentials'), 'May Master Batch', '2026-05-05', '2026-05-07', 18, 11, 6800.00),
 ((SELECT id FROM courses WHERE slug = 'festive-workshop-batches'), 'June Festive Batch', '2026-06-10', '2026-06-12', 22, 17, 7600.00),
 ((SELECT id FROM courses WHERE slug = 'professional-cake-basics-course'), 'July Pro Cohort', '2026-07-01', '2026-07-28', 16, 9, 16500.00);
+
+INSERT INTO events (
+  title, slug, short_description, full_description, banner_image,
+  instructor_name, starts_at, ends_at, event_type, event_category,
+  event_status, location_text, online_link, capacity, seats_available,
+  registration_cta_label, is_published
+) VALUES
+('Cake Business Pricing Webinar', 'cake-business-pricing-webinar', 'Pricing and margin planning for home bakers and boutique studios.', 'A structured webinar on cost cards, contribution margin, package pricing, and quote strategy for premium celebration cakes.', '/assets/images/events/pricing-webinar.jpg', 'Chef Ansh & Finance Mentor', '2026-05-12 19:00:00', '2026-05-12 20:30:00', 'webinar', 'business', 'scheduled', 'Online', 'https://meet.example.com/cakeouflage-pricing', 120, 87, 'Reserve Webinar Seat', 1),
+('Wedding Cake Showcase Evening', 'wedding-cake-showcase-evening', 'Live premium wedding cake showcase and tasting evening.', 'Presentation of signature tier systems, structure techniques, tasting panel, and consultation slots for wedding planners.', '/assets/images/events/wedding-showcase.jpg', 'Chef Ansh', '2026-05-26 17:00:00', '2026-05-26 20:00:00', 'event', 'showcase', 'scheduled', 'Cakeouflage Studio, Nashik', NULL, 60, 34, 'Register for Showcase', 1),
+('Festive Dessert Strategy Session', 'festive-dessert-strategy-session', 'Planning festive menu bundles and production calendars.', 'Operational webinar focused on festive demand forecasting, SKU rationalization, and dispatch planning for peak weeks.', '/assets/images/events/festive-strategy.jpg', 'Ops Team Cakeouflage', '2026-06-08 18:30:00', '2026-06-08 19:45:00', 'webinar', 'seasonal', 'scheduled', 'Online', 'https://meet.example.com/festive-strategy', 150, 129, 'Join Session', 1),
+('Corporate Gifting Tasting Day', 'corporate-gifting-tasting-day', 'Corporate buyers tasting and packaging preview event.', 'Invite-only tasting and gifting presentation for procurement teams evaluating annual festive and milestone gifting.', '/assets/images/events/corporate-tasting.jpg', 'B2B Team Cakeouflage', '2026-06-20 11:00:00', '2026-06-20 14:00:00', 'event', 'corporate', 'scheduled', 'Nashik Business Park Hall', NULL, 80, 52, 'Request Invitation', 1),
+('Professional Track Open House', 'professional-track-open-house', 'Open house for professional baking course admissions.', 'Meet mentors, review curriculum roadmap, and get admission guidance for the Professional Cake Basics track.', '/assets/images/events/prof-open-house.jpg', 'Academic Coordinator', '2026-06-29 16:00:00', '2026-06-29 18:00:00', 'event', 'education', 'scheduled', 'Cakeouflage Studio, Nashik', NULL, 45, 27, 'Book Open House Seat', 1),
+('Beginner QnA Live Webinar', 'beginner-qna-live-webinar', 'Live Q&A for first-time workshop participants.', 'Interactive online orientation session covering what to expect in beginner workshop batches and required tools.', '/assets/images/events/beginner-qna.jpg', 'Training Team', '2026-07-05 18:00:00', '2026-07-05 19:00:00', 'webinar', 'education', 'scheduled', 'Online', 'https://meet.example.com/beginner-qna', 100, 71, 'Join Live Q&A', 1);
+
+INSERT INTO event_registrations (event_id, participant_name, participant_email, participant_phone, attendees_count, registration_status, note)
+SELECT e.id, u.full_name, u.email, u.phone, 1, 'confirmed', 'Seeded demo registration'
+FROM events e
+JOIN users u ON u.role = 'customer'
+WHERE e.slug IN ('cake-business-pricing-webinar', 'wedding-cake-showcase-evening', 'festive-dessert-strategy-session')
+LIMIT 12;
 
 DROP TEMPORARY TABLE IF EXISTS seed_plan;
 CREATE TEMPORARY TABLE seed_plan (
@@ -276,11 +319,15 @@ INSERT INTO seed_plan (leaf_slug, item_count, title_prefix, slug_prefix, dietary
 
 SET @sku = 100000;
 
-WITH RECURSIVE seq(n) AS (
-  SELECT 1
-  UNION ALL
-  SELECT n + 1 FROM seq WHERE n < 20
-)
+DROP TEMPORARY TABLE IF EXISTS seq;
+CREATE TEMPORARY TABLE seq (
+  n INT NOT NULL PRIMARY KEY
+);
+
+INSERT INTO seq (n) VALUES
+(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),
+(11),(12),(13),(14),(15),(16),(17),(18),(19),(20);
+
 INSERT INTO products (
   name, slug, short_description, long_description,
   flavour_notes, texture_notes, ingredients_summary, packaging_note, topper_note,
@@ -414,14 +461,101 @@ INSERT INTO b2b_accounts (user_id, company_name, account_type, gst_number, compa
 VALUES
 ((SELECT id FROM users WHERE email = 'b2b@cakeouflage.com'), 'Nashik Corporate Events LLP', 'corporate_client', '27ABCDE1234F1Z5', '9999901234', 'procurement@nashikevents.com', 'approved', 'Approved for recurring gifting and event orders.');
 
+INSERT INTO b2b_accounts (user_id, company_name, account_type, gst_number, company_phone, company_email, approval_status, notes) VALUES
+((SELECT id FROM users WHERE email = 'b2b.alpha@cakeouflage.demo'), 'Suncrest Hospitality Pvt Ltd', 'business_buyer', '27ABCDE2234F1Z4', '9999902231', 'purchase@suncrest.demo', 'approved', 'Priority account for monthly dessert trays.'),
+((SELECT id FROM users WHERE email = 'b2b.beta@cakeouflage.demo'), 'Nexa Corporate Gifts LLP', 'corporate_client', '27ABCDE3234F1Z3', '9999902232', 'ops@nexa.demo', 'approved', 'Corporate gifting recurring cycles.'),
+((SELECT id FROM users WHERE email = 'b2b.gamma@cakeouflage.demo'), 'SweetStreet Retail Partners', 'reseller', '27ABCDE4234F1Z2', '9999902233', 'owner@sweetstreet.demo', 'pending', 'Pending KYC verification.'),
+((SELECT id FROM users WHERE email = 'b2b.delta@cakeouflage.demo'), 'Crumbs & Co Studio', 'cake_shop_owner', '27ABCDE5234F1Z1', '9999902234', 'admin@crumbsco.demo', 'approved', 'Seasonal collaboration orders.');
+
 INSERT INTO b2b_addresses (b2b_account_id, address_type, recipient_name, phone, line1, city, state, postal_code, is_default)
 VALUES
 ((SELECT id FROM b2b_accounts LIMIT 1), 'billing', 'Accounts Team', '9999901234', 'Business Park Tower A', 'Nashik', 'Maharashtra', '422003', 1),
 ((SELECT id FROM b2b_accounts LIMIT 1), 'shipping', 'Operations Team', '9999901235', 'Warehouse Gate 2', 'Nashik', 'Maharashtra', '422004', 1);
 
-INSERT INTO settings (`key`, `value`) VALUES
+INSERT INTO settings (setting_key, setting_value) VALUES
 ('catalog.menu.mode', 'mega'),
 ('catalog.default.sort', 'featured'),
 ('delivery.radius.km', '30'),
-('brand.tagline', 'We bake sweet wonderful happy memories')
-ON DUPLICATE KEY UPDATE `value` = VALUES(`value`);
+('brand.tagline', 'We bake sweet wonderful happy memories'),
+('events.default.cta', 'Register Now'),
+('reports.default.period.days', '30'),
+('homepage.show.events', '1'),
+('payment.instructions.retail', 'Pay via UPI and upload reference for quick verification.')
+ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
+
+INSERT INTO orders (
+  order_number, user_id, customer_name, customer_email, customer_phone,
+  fulfilment_mode, order_status, payment_status, payment_method,
+  scheduled_slot, scheduled_slot_label, delivery_postal_code, delivery_distance_km,
+  delivery_fee, subtotal, discount_total, tax_total, grand_total, admin_note
+) VALUES
+('ORD-20260402-001', (SELECT id FROM users WHERE email = 'customer@cakeouflage.com'), 'Retail User Demo', 'customer@cakeouflage.com', '9999990001', 'pickup', 'pending', 'pending', 'upi_manual', '2026-04-05 11:00:00', '11:00 AM - 01:00 PM', NULL, NULL, 0.00, 1499.00, 100.00, 0.00, 1399.00, 'Pending payment confirmation'),
+('ORD-20260402-002', (SELECT id FROM users WHERE email = 'aarav.joshi@cakeouflage.demo'), 'Aarav Joshi', 'aarav.joshi@cakeouflage.demo', '9999990101', 'delivery', 'confirmed', 'paid', 'upi_manual', '2026-04-06 15:00:00', '03:00 PM - 05:00 PM', '422003', 8.40, 100.00, 2199.00, 0.00, 0.00, 2299.00, 'Payment verified'),
+('ORD-20260402-003', (SELECT id FROM users WHERE email = 'ishita.kulkarni@cakeouflage.demo'), 'Ishita Kulkarni', 'ishita.kulkarni@cakeouflage.demo', '9999990102', 'delivery', 'out_for_delivery', 'paid', 'upi_manual', '2026-04-06 17:00:00', '05:00 PM - 07:00 PM', '422004', 6.70, 80.00, 1899.00, 50.00, 0.00, 1929.00, 'Rider assigned'),
+('ORD-20260402-004', (SELECT id FROM users WHERE email = 'rohan.patil@cakeouflage.demo'), 'Rohan Patil', 'rohan.patil@cakeouflage.demo', '9999990103', 'pickup', 'ready_for_pickup', 'pending', 'upi_manual', '2026-04-07 13:00:00', '01:00 PM - 03:00 PM', NULL, NULL, 0.00, 999.00, 0.00, 0.00, 999.00, 'Awaiting pickup'),
+('ORD-20260402-005', (SELECT id FROM users WHERE email = 'meera.shah@cakeouflage.demo'), 'Meera Shah', 'meera.shah@cakeouflage.demo', '9999990104', 'delivery', 'cancelled', 'failed', 'upi_manual', '2026-04-08 11:00:00', '11:00 AM - 01:00 PM', '422009', 32.10, 0.00, 1249.00, 0.00, 0.00, 1249.00, 'Out of service radius');
+
+INSERT INTO order_items (order_id, product_id, variant_id, product_name_snapshot, variant_snapshot, unit_price, quantity, line_total, customisation_note)
+SELECT o.id, p.id, pv.id, p.name, pv.variant_label, pv.price, 1, pv.price, 'Seeded demo order item'
+FROM orders o
+JOIN products p ON p.id = (SELECT id FROM products ORDER BY id LIMIT 1 OFFSET 2)
+JOIN product_variants pv ON pv.product_id = p.id AND pv.is_default = 1
+WHERE o.order_number = 'ORD-20260402-001'
+LIMIT 1;
+
+INSERT INTO order_items (order_id, product_id, variant_id, product_name_snapshot, variant_snapshot, unit_price, quantity, line_total, customisation_note)
+SELECT o.id, p.id, pv.id, p.name, pv.variant_label, pv.price, 1, pv.price, 'Seeded demo order item'
+FROM orders o
+JOIN products p ON p.id = (SELECT id FROM products ORDER BY id LIMIT 1 OFFSET 5)
+JOIN product_variants pv ON pv.product_id = p.id AND pv.is_default = 1
+WHERE o.order_number = 'ORD-20260402-002'
+LIMIT 1;
+
+INSERT INTO order_items (order_id, product_id, variant_id, product_name_snapshot, variant_snapshot, unit_price, quantity, line_total, customisation_note)
+SELECT o.id, p.id, pv.id, p.name, pv.variant_label, pv.price, 2, pv.price * 2, 'Seeded demo order item'
+FROM orders o
+JOIN products p ON p.id = (SELECT id FROM products ORDER BY id LIMIT 1 OFFSET 8)
+JOIN product_variants pv ON pv.product_id = p.id AND pv.is_default = 1
+WHERE o.order_number = 'ORD-20260402-003'
+LIMIT 1;
+
+INSERT INTO order_items (order_id, product_id, variant_id, product_name_snapshot, variant_snapshot, unit_price, quantity, line_total, customisation_note)
+SELECT o.id, p.id, pv.id, p.name, pv.variant_label, pv.price, 1, pv.price, 'Seeded demo order item'
+FROM orders o
+JOIN products p ON p.id = (SELECT id FROM products ORDER BY id LIMIT 1 OFFSET 12)
+JOIN product_variants pv ON pv.product_id = p.id AND pv.is_default = 1
+WHERE o.order_number = 'ORD-20260402-004'
+LIMIT 1;
+
+INSERT INTO invoices (
+  invoice_number, order_id, user_id, customer_type, invoice_status, payment_method,
+  subtotal, discount_total, tax_total, grand_total, paid_amount, balance_due,
+  due_on, issued_on, internal_note
+) VALUES
+('INV-20260402-001', (SELECT id FROM orders WHERE order_number = 'ORD-20260402-001'), (SELECT id FROM users WHERE email = 'customer@cakeouflage.com'), 'retail', 'payment_under_verification', 'upi', 1499.00, 100.00, 0.00, 1399.00, 0.00, 1399.00, '2026-04-07', '2026-04-02', 'Awaiting payment verification'),
+('INV-20260402-002', (SELECT id FROM orders WHERE order_number = 'ORD-20260402-002'), (SELECT id FROM users WHERE email = 'aarav.joshi@cakeouflage.demo'), 'retail', 'paid', 'upi', 2199.00, 0.00, 0.00, 2299.00, 2299.00, 0.00, '2026-04-06', '2026-04-02', 'Paid and verified'),
+('INV-20260402-003', (SELECT id FROM orders WHERE order_number = 'ORD-20260402-003'), (SELECT id FROM users WHERE email = 'ishita.kulkarni@cakeouflage.demo'), 'retail', 'part_paid', 'bank_transfer', 1899.00, 50.00, 0.00, 1929.00, 900.00, 1029.00, '2026-04-09', '2026-04-02', 'Part payment received'),
+('INV-20260402-004', (SELECT id FROM orders WHERE order_number = 'ORD-20260402-004'), (SELECT id FROM users WHERE email = 'rohan.patil@cakeouflage.demo'), 'retail', 'overdue', 'upi', 999.00, 0.00, 0.00, 999.00, 0.00, 999.00, '2026-03-30', '2026-03-28', 'Overdue demo case'),
+('INV-20260402-005', (SELECT id FROM orders WHERE order_number = 'ORD-20260402-005'), (SELECT id FROM users WHERE email = 'meera.shah@cakeouflage.demo'), 'retail', 'unpaid_rejected', 'upi', 1249.00, 0.00, 0.00, 1249.00, 0.00, 1249.00, '2026-04-04', '2026-04-02', 'Payment proof rejected');
+
+INSERT INTO payments (invoice_id, payment_method, payment_status, amount, payment_reference, note, verified_by_admin_id, verified_at)
+VALUES
+((SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-001'), 'upi', 'submitted', 1399.00, 'UPIREF001', 'Verification pending', NULL, NULL),
+((SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-002'), 'upi', 'verified', 2299.00, 'UPIREF002', 'Verified', (SELECT id FROM admins LIMIT 1), NOW()),
+((SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-003'), 'bank_transfer', 'verified', 900.00, 'BANKREF003', 'Part-paid accepted', (SELECT id FROM admins LIMIT 1), NOW()),
+((SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-005'), 'upi', 'rejected', 1249.00, 'UPIREF005', 'Screenshot invalid', (SELECT id FROM admins LIMIT 1), NOW());
+
+INSERT INTO communication_templates (channel, event_key, subject, body_template, is_active) VALUES
+('email', 'order_created', 'Your Cakeouflage order is confirmed', 'Hi {{customer_name}}, your order {{order_number}} is confirmed.', 1),
+('email', 'payment_overdue', 'Payment due reminder', 'Invoice {{invoice_number}} is overdue. Kindly complete payment before {{due_date}}.', 1),
+('whatsapp', 'order_created', NULL, 'Hi {{customer_name}}, your order {{order_number}} is confirmed.', 1),
+('whatsapp', 'order_ready_for_pickup', NULL, 'Your order {{order_number}} is ready for pickup.', 1);
+
+INSERT INTO communication_logs (
+  user_id, order_id, invoice_id, channel, event_key, recipient, status, provider_message_id, payload_json, error_message, sent_at
+) VALUES
+((SELECT id FROM users WHERE email = 'customer@cakeouflage.com'), (SELECT id FROM orders WHERE order_number = 'ORD-20260402-001'), (SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-001'), 'email', 'order_created', 'customer@cakeouflage.com', 'sent', 'MSG-EMAIL-001', JSON_OBJECT('order_number','ORD-20260402-001'), NULL, NOW()),
+((SELECT id FROM users WHERE email = 'customer@cakeouflage.com'), (SELECT id FROM orders WHERE order_number = 'ORD-20260402-001'), (SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-001'), 'whatsapp', 'order_created', '+919999990001', 'sent', 'MSG-WA-001', JSON_OBJECT('order_number','ORD-20260402-001'), NULL, NOW()),
+((SELECT id FROM users WHERE email = 'rohan.patil@cakeouflage.demo'), (SELECT id FROM orders WHERE order_number = 'ORD-20260402-004'), (SELECT id FROM invoices WHERE invoice_number = 'INV-20260402-004'), 'email', 'payment_overdue', 'rohan.patil@cakeouflage.demo', 'failed', NULL, JSON_OBJECT('invoice_number','INV-20260402-004'), 'Mailbox temporarily unavailable', NULL);
+
+

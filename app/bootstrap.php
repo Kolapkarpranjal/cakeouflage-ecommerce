@@ -114,3 +114,17 @@ if (session_status() === PHP_SESSION_NONE) {
 date_default_timezone_set('Asia/Kolkata');
 
 Csrf::token();
+
+if (!function_exists('product_image_url')) {
+    function product_image_url($path, $categorySlug = null)
+    {
+        return \App\Services\ProductImageService::resolve((string)$path, $categorySlug !== null ? (string)$categorySlug : null);
+    }
+}
+
+if (!function_exists('product_image_placeholder')) {
+    function product_image_placeholder($categorySlug = null)
+    {
+        return \App\Services\ProductImageService::placeholderForCategory($categorySlug !== null ? (string)$categorySlug : null);
+    }
+}

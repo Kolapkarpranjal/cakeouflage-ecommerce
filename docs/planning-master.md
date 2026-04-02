@@ -259,5 +259,17 @@ Week 2:
 - Finish Wave 2
 - Start Wave 3 (course detail + inquiries + admin courses skeleton)
 
+## 16) QA Execution Update (2026-04-02)
+
+Completed in codebase:
+- Added events/webinars module end to end (public pages, public APIs, admin page, admin APIs)
+- Added event registration inquiry flow and storage tables
+- Expanded demo seed data for users, B2B accounts, events, registrations, orders, invoices, payments, communications
+- Added QA deliverables in docs/qa (full checklist, bug summary, E2E scenarios, smoke script, demo credential notes)
+- Removed hardcoded FTP credentials from deployment script and switched to environment variables
+
+Pending execution step:
+- Run schema + seed on target database and execute authenticated smoke pass to mark checklist items as passed/fail with evidence
+
 Week 2 review gate:
 - No placeholder routes remain on launch-critical public/B2B/customer journeys.

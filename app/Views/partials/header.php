@@ -100,8 +100,10 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
                   <?php
                     $rootUrl = catUrl((string) $root['slug']);
                     $children = array_filter(
-                        $root['children'] ?? [],
-                        static fn ($child): bool => is_array($child) && (bool) ($child['is_active'] ?? false)
+                      $root['children'] ?? [],
+                      static function ($child): bool {
+                        return is_array($child) && (bool) ($child['is_active'] ?? false);
+                      }
                     );
                   ?>
                   <div class="nav-mega__col">
@@ -143,6 +145,9 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         </li>
         <li class="site-nav__item">
           <a href="/about" class="site-nav__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+        </li>
+        <li class="site-nav__item">
+          <a href="/events" class="site-nav__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
         </li>
         <li class="site-nav__item">
           <a href="/contact" class="site-nav__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>

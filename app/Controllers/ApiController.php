@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Services\AuthRateLimitService;
 use App\Services\PasswordResetService;
+use App\Services\ProductImageService;
 use PDO;
 use Throwable;
 
@@ -22,9 +23,37 @@ final class ApiController
         try {
             return Database::getConnection();
         } catch (\Throwable $e) {
-            Response::json(['success' => false, 'message' => 'Database unavailable. Deploy to StackCP to connect.'], 503);
+            if (!self::isDevelopmentMode()) {
+                Response::json(['success' => false, 'message' => 'Database unavailable. Deploy to StackCP to connect.'], 503);
+            }
             return null;
         }
+    }
+
+    private static function isDevelopmentMode(): bool
+    {
+        return Env::get('APP_ENV', 'production') === 'development';
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private static function developmentCategories(): array
+    {
+        return [
+            ['id' => 1, 'name' => 'Cakes', 'slug' => 'cakes', 'category_type' => null],
+            ['id' => 4, 'name' => 'Gifting', 'slug' => 'gifting', 'category_type' => null],
+            ['id' => 7, 'name' => 'Desserts', 'slug' => 'desserts', 'category_type' => null],
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private static function developmentProducts(): array
+    {
+        return [
+            ['id' => 101, 'name' => 'Buttercrisp Cookie Jar 01', 'slug' => 'buttercrisp-cookie-jar-01', 'short_description' => 'Crunchy artisan cookies in a gift-ready jar.', 'starting_price' => 499, 'dietary_tag' => 'regular', 'category_name' => 'Gifting', 'category_slug' => 'gifting', 'default_variant_id' => 1001, 'default_variant_label' => 'Jar Pack', 'image' => ProductImageService::placeholderForCategory('gifting')],
+            ['id' => 102, 'name' => 'Classic Truffle Cake', 'slug' => 'classic-truffle-cake', 'short_description' => 'Rich chocolate truffle cake for all occasions.', 'starting_price' => 899, 'dietary_tag' => 'eggless', 'category_name' => 'Cakes', 'category_slug' => 'cakes', 'default_variant_id' => 1002, 'default_variant_label' => '1 Kg', 'image' => ProductImageService::placeholderForCategory('classic-cakes')],
+            ['id' => 103, 'name' => 'Blueberry Cheesecake', 'slug' => 'blueberry-cheesecake', 'short_description' => 'Creamy cheesecake topped with blueberry compote.', 'starting_price' => 1099, 'dietary_tag' => 'regular', 'category_name' => 'Cakes', 'category_slug' => 'cheesecakes', 'default_variant_id' => 1003, 'default_variant_label' => '1 Kg', 'image' => ProductImageService::placeholderForCategory('cheesecakes')],
+            ['id' => 104, 'name' => 'Mini Dessert Box', 'slug' => 'mini-dessert-box', 'short_description' => 'Assorted mini desserts for parties and gifting.', 'starting_price' => 699, 'dietary_tag' => 'eggless', 'category_name' => 'Desserts', 'category_slug' => 'desserts', 'default_variant_id' => 1004, 'default_variant_label' => 'Box of 12', 'image' => ProductImageService::placeholderForCategory('desserts')],
+        ];
     }
 
     public function health(): void
@@ -41,7 +70,24 @@ final class ApiController
 
     public function products(): void
     {
-        $pdo = self::db(); if (!$pdo) return;
+        $pdo = self::db();
+        if (!$pdo) {
+            if (self::isDevelopmentMode()) {
+                $items = self::developmentProducts();
+                Response::json([
+                    'success' => true,
+                    'message' => 'ok (development fallback)',
+                    'data' => [
+                        'items' => $items,
+                        'count' => count($items),
+                        'total' => count($items),
+                        'page' => 1,
+                        'limit' => self::DEFAULT_PAGE_SIZE,
+                    ],
+                ]);
+            }
+            return;
+        }
         $params = [];
         $where = [
             'p.deleted_at IS NULL',
@@ -147,6 +193,11 @@ final class ApiController
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        foreach ($rows as &$row) {
+            $row['image'] = ProductImageService::resolve((string)($row['featured_image'] ?? ''), (string)($row['category_slug'] ?? ''));
+        }
+        unset($row);
+
         Response::json([
             'success' => true,
             'message' => 'ok',
@@ -207,6 +258,13 @@ final class ApiController
         $imageStmt->execute(['product_id' => $product['id']]);
         $images = $imageStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        foreach ($images as &$image) {
+            $image['image_url'] = ProductImageService::resolve((string)($image['image_url'] ?? ''), (string)($product['category_slug'] ?? ''));
+        }
+        unset($image);
+
+        $product['featured_image'] = ProductImageService::resolve((string)($product['featured_image'] ?? ''), (string)($product['category_slug'] ?? ''));
+
         $relatedStmt = $pdo->prepare(
             'SELECT id, name, slug, starting_price, featured_image
              FROM products
@@ -222,6 +280,12 @@ final class ApiController
             'product_id' => $product['id'],
         ]);
 
+        $relatedRows = $relatedStmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($relatedRows as &$related) {
+            $related['featured_image'] = ProductImageService::resolve((string)($related['featured_image'] ?? ''), (string)($product['category_slug'] ?? ''));
+        }
+        unset($related);
+
         Response::json([
             'success' => true,
             'message' => 'ok',
@@ -229,16 +293,28 @@ final class ApiController
                 'product' => $product,
                 'variants' => $variants,
                 'images' => $images,
-                'related_products' => $relatedStmt->fetchAll(PDO::FETCH_ASSOC),
+                'related_products' => $relatedRows,
             ],
         ]);
     }
 
     public function categories(): void
     {
-        $pdo = self::db(); if (!$pdo) return;
+        $pdo = self::db();
+        if (!$pdo) {
+            if (self::isDevelopmentMode()) {
+                Response::json([
+                    'success' => true,
+                    'message' => 'ok (development fallback)',
+                    'data' => [
+                        'items' => self::developmentCategories(),
+                    ],
+                ]);
+            }
+            return;
+        }
         $stmt = $pdo->query(
-            "SELECT id, name, slug, category_type
+            "SELECT id, name, slug, NULL AS category_type
              FROM categories
              WHERE parent_id IS NULL AND is_active = 1 AND deleted_at IS NULL
              ORDER BY sort_order ASC, name ASC"
@@ -334,6 +410,74 @@ final class ApiController
             'success' => true,
             'message' => 'ok',
             'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function events(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+
+        $type = trim((string)($_GET['type'] ?? ''));
+        $status = trim((string)($_GET['status'] ?? ''));
+
+        $sql = 'SELECT
+                    id, title, slug, short_description, banner_image, instructor_name,
+                    starts_at, ends_at, event_type, event_category, event_status,
+                    location_text, online_link, capacity, seats_available,
+                    registration_cta_label
+                FROM events
+                WHERE is_published = 1';
+        $params = [];
+
+        if ($type !== '' && in_array($type, ['webinar', 'event'], true)) {
+            $sql .= ' AND event_type = :event_type';
+            $params['event_type'] = $type;
+        }
+        if ($status !== '') {
+            $sql .= ' AND event_status = :event_status';
+            $params['event_status'] = $status;
+        }
+
+        $sql .= ' ORDER BY starts_at ASC LIMIT 80';
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->execute();
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['items' => $stmt->fetchAll(PDO::FETCH_ASSOC)],
+        ]);
+    }
+
+    public function eventDetail(string $slug): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+
+        $stmt = $pdo->prepare(
+            'SELECT
+                id, title, slug, short_description, full_description, banner_image,
+                instructor_name, starts_at, ends_at, event_type, event_category,
+                event_status, location_text, online_link, capacity, seats_available,
+                registration_cta_label, is_published
+             FROM events
+             WHERE slug = :slug AND is_published = 1
+             LIMIT 1'
+        );
+        $stmt->execute(['slug' => $slug]);
+        $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$event) {
+            Response::json(['success' => false, 'message' => 'Event not found'], 404);
+            return;
+        }
+
+        Response::json([
+            'success' => true,
+            'message' => 'ok',
+            'data' => ['event' => $event],
         ]);
     }
 
@@ -1491,6 +1635,92 @@ final class ApiController
         ]);
 
         Response::json(['success' => true, 'message' => 'Course enquiry submitted'], 201);
+    }
+
+    public function eventInquirySubmit(): void
+    {
+        $pdo = self::db(); if (!$pdo) return;
+        $input = $this->readJsonInput();
+
+        $name = trim((string)($input['name'] ?? ''));
+        $email = trim((string)($input['email'] ?? ''));
+        $phone = trim((string)($input['phone'] ?? ''));
+        $eventSlug = trim((string)($input['event_slug'] ?? ''));
+        $message = trim((string)($input['message'] ?? ''));
+        $attendees = max(1, (int)($input['attendees'] ?? 1));
+
+        if ($name === '' || $email === '' || $phone === '' || $eventSlug === '') {
+            Response::json(['success' => false, 'message' => 'name, email, phone and event_slug are required'], 422);
+            return;
+        }
+
+        $eventStmt = $pdo->prepare('SELECT id, title, seats_available FROM events WHERE slug = :slug AND is_published = 1 LIMIT 1');
+        $eventStmt->execute(['slug' => $eventSlug]);
+        $event = $eventStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$event) {
+            Response::json(['success' => false, 'message' => 'Selected event not found'], 404);
+            return;
+        }
+
+        $encodedMessage = json_encode([
+            'event_slug' => $eventSlug,
+            'event_title' => (string)$event['title'],
+            'attendees' => $attendees,
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES);
+
+        try {
+            $pdo->beginTransaction();
+
+            $insInquiry = $pdo->prepare(
+                'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
+                 VALUES ("event", :name, :email, :phone, :message)'
+            );
+            $insInquiry->execute([
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'message' => $encodedMessage,
+            ]);
+
+            $insReg = $pdo->prepare(
+                'INSERT INTO event_registrations (
+                    event_id, participant_name, participant_email, participant_phone,
+                    attendees_count, registration_status, note
+                 ) VALUES (
+                    :event_id, :participant_name, :participant_email, :participant_phone,
+                    :attendees_count, "new", :note
+                 )'
+            );
+            $insReg->execute([
+                'event_id' => (int)$event['id'],
+                'participant_name' => $name,
+                'participant_email' => $email,
+                'participant_phone' => $phone,
+                'attendees_count' => $attendees,
+                'note' => $message !== '' ? $message : null,
+            ]);
+
+            $available = (int)($event['seats_available'] ?? 0);
+            if ($available > 0) {
+                $updateSeats = $pdo->prepare('UPDATE events SET seats_available = GREATEST(0, seats_available - :count) WHERE id = :id');
+                $updateSeats->execute([
+                    'count' => $attendees,
+                    'id' => (int)$event['id'],
+                ]);
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Response::json(['success' => false, 'message' => 'Unable to submit event registration'], 500);
+            return;
+        }
+
+        Response::json(['success' => true, 'message' => 'Event registration submitted'], 201);
     }
 
     public function b2bInquiry(): void

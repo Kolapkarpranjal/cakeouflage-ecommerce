@@ -54,6 +54,8 @@ DROP TABLE IF EXISTS banners;
 DROP TABLE IF EXISTS pages;
 DROP TABLE IF EXISTS courses;
 DROP TABLE IF EXISTS course_batches;
+DROP TABLE IF EXISTS event_registrations;
+DROP TABLE IF EXISTS events;
 DROP TABLE IF EXISTS inquiries;
 DROP TABLE IF EXISTS delivery_distance_slabs;
 DROP TABLE IF EXISTS delivery_pincodes;
@@ -400,9 +402,51 @@ CREATE TABLE course_batches (
   FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE events (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(190) NOT NULL,
+  slug VARCHAR(210) NOT NULL UNIQUE,
+  short_description VARCHAR(280) NOT NULL,
+  full_description LONGTEXT NOT NULL,
+  banner_image VARCHAR(255) NULL,
+  instructor_name VARCHAR(140) NOT NULL,
+  starts_at DATETIME NOT NULL,
+  ends_at DATETIME NULL,
+  event_type ENUM('webinar','event') NOT NULL DEFAULT 'event',
+  event_category VARCHAR(120) NULL,
+  event_status ENUM('draft','scheduled','live','completed','cancelled') NOT NULL DEFAULT 'scheduled',
+  location_text VARCHAR(190) NULL,
+  online_link VARCHAR(255) NULL,
+  capacity INT NOT NULL DEFAULT 30,
+  seats_available INT NOT NULL DEFAULT 30,
+  registration_cta_label VARCHAR(80) NULL,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_events_type (event_type),
+  INDEX idx_events_status (event_status),
+  INDEX idx_events_start (starts_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE event_registrations (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  event_id BIGINT UNSIGNED NOT NULL,
+  participant_name VARCHAR(120) NOT NULL,
+  participant_email VARCHAR(190) NOT NULL,
+  participant_phone VARCHAR(25) NOT NULL,
+  attendees_count INT NOT NULL DEFAULT 1,
+  registration_status ENUM('new','confirmed','cancelled') NOT NULL DEFAULT 'new',
+  note TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+  INDEX idx_event_registrations_event (event_id),
+  INDEX idx_event_registrations_status (registration_status)
+) ENGINE=InnoDB;
+
 CREATE TABLE inquiries (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-  inquiry_type ENUM('custom_cake','contact','course','b2b_registration','quote_request') NOT NULL,
+  inquiry_type ENUM('custom_cake','contact','course','event','b2b_registration','quote_request') NOT NULL,
   name VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL,
   phone VARCHAR(25) NOT NULL,

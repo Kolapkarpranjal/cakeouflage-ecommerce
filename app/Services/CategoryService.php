@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Env;
+use App\Core\FileCache;
 
 /**
  * CategoryService — DB-driven category tree, breadcrumbs, and lookup.
@@ -21,6 +23,9 @@ final class CategoryService
     private static $tree = [];
 
     private static $loaded = false;
+
+    private const NAV_CACHE_KEY = 'category_nav_rows_v1';
+    private const NAV_CACHE_TTL = 300;
 
     // -------------------------------------------------------------------------
     // Public API
@@ -167,6 +172,7 @@ final class CategoryService
         self::$byId   = [];
         self::$bySlug = [];
         self::$tree   = [];
+        FileCache::forget(self::NAV_CACHE_KEY);
     }
 
     // -------------------------------------------------------------------------
@@ -191,47 +197,94 @@ final class CategoryService
         }
 
         try {
-            $db   = Database::getInstance();
-            $rows = $db->query(
-                'SELECT id, parent_id, name, slug, description,
-                        image, banner_image, menu_icon,
-                        sort_order, show_in_menu, is_featured, is_active,
-                        seo_title, seo_description
-                   FROM categories
-                  WHERE deleted_at IS NULL
-                  ORDER BY sort_order ASC, id ASC'
-            );
-
-            foreach ($rows as $row) {
-                $row['id']        = (int)$row['id'];
-                $row['parent_id'] = $row['parent_id'] !== null ? (int)$row['parent_id'] : null;
-                $row['children']  = [];
-                $row['has_children'] = false;
-
-                self::$byId[$row['id']]     = $row;
-                self::$bySlug[$row['slug']] = &self::$byId[$row['id']];
+            $rows = FileCache::get(self::NAV_CACHE_KEY, self::NAV_CACHE_TTL);
+            if ($rows === null) {
+                $db = Database::getInstance();
+                $rows = $db->query(
+                    'SELECT id, parent_id, name, slug, description,
+                            image, banner_image, menu_icon,
+                            sort_order, show_in_menu, is_featured, is_active,
+                            seo_title, seo_description
+                       FROM categories
+                      WHERE deleted_at IS NULL
+                      ORDER BY sort_order ASC, id ASC'
+                );
+                FileCache::set(self::NAV_CACHE_KEY, $rows);
             }
 
-            // Wire children onto parents
-            foreach (self::$byId as $id => $cat) {
-                if ($cat['parent_id'] !== null && isset(self::$byId[$cat['parent_id']])) {
-                    self::$byId[$cat['parent_id']]['children'][]    = &self::$byId[$id];
-                    self::$byId[$cat['parent_id']]['has_children']  = true;
-                }
-            }
-
-            // Build nav tree (roots only, show_in_menu)
-            self::$tree = [];
-            foreach (self::$byId as $id => $cat) {
-                if ($cat['parent_id'] === null && $cat['is_active'] && $cat['show_in_menu']) {
-                    self::$tree[] = &self::$byId[$id];
-                }
-            }
+            self::hydrateRows($rows);
 
             self::$loaded = true;
         } catch (\Throwable $e) {
+            if (Env::get('APP_ENV', 'production') === 'development') {
+                self::loadDevelopmentFallback();
+                self::$loaded = true;
+                return;
+            }
+
             // Silently degrade — menu renders empty rather than crashing the page
             self::$loaded = true;
+        }
+    }
+
+    /** @param array<int, array<string,mixed>> $rows */
+    private static function hydrateRows(array $rows): void
+    {
+        foreach ($rows as $row) {
+            $row['id'] = (int)$row['id'];
+            $row['parent_id'] = $row['parent_id'] !== null ? (int)$row['parent_id'] : null;
+            $row['children'] = [];
+            $row['has_children'] = false;
+
+            self::$byId[$row['id']] = $row;
+            self::$bySlug[$row['slug']] = &self::$byId[$row['id']];
+        }
+
+        foreach (self::$byId as $id => $cat) {
+            if ($cat['parent_id'] !== null && isset(self::$byId[$cat['parent_id']])) {
+                self::$byId[$cat['parent_id']]['children'][] = &self::$byId[$id];
+                self::$byId[$cat['parent_id']]['has_children'] = true;
+            }
+        }
+
+        self::$tree = [];
+        foreach (self::$byId as $id => $cat) {
+            if ($cat['parent_id'] === null && $cat['is_active'] && $cat['show_in_menu']) {
+                self::$tree[] = &self::$byId[$id];
+            }
+        }
+    }
+
+    private static function loadDevelopmentFallback(): void
+    {
+        $rows = [
+            ['id' => 1, 'parent_id' => null, 'name' => 'Cakes', 'slug' => 'cakes', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => 'cake', 'sort_order' => 1, 'show_in_menu' => 1, 'is_featured' => 1, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+            ['id' => 2, 'parent_id' => 1, 'name' => 'Classic Cakes', 'slug' => 'classic-cakes', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => '', 'sort_order' => 1, 'show_in_menu' => 1, 'is_featured' => 0, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+            ['id' => 3, 'parent_id' => 1, 'name' => 'Cheesecakes', 'slug' => 'cheesecakes', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => '', 'sort_order' => 2, 'show_in_menu' => 1, 'is_featured' => 0, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+            ['id' => 4, 'parent_id' => null, 'name' => 'Gifting', 'slug' => 'gifting', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => 'gift', 'sort_order' => 2, 'show_in_menu' => 1, 'is_featured' => 1, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+            ['id' => 5, 'parent_id' => 4, 'name' => 'Gift Hampers', 'slug' => 'gift-hampers', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => '', 'sort_order' => 1, 'show_in_menu' => 1, 'is_featured' => 0, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+            ['id' => 6, 'parent_id' => 4, 'name' => 'Corporate Gifting', 'slug' => 'corporate-gifting', 'description' => '', 'image' => '', 'banner_image' => '', 'menu_icon' => '', 'sort_order' => 2, 'show_in_menu' => 1, 'is_featured' => 0, 'is_active' => 1, 'seo_title' => '', 'seo_description' => ''],
+        ];
+
+        foreach ($rows as $row) {
+            $row['children'] = [];
+            $row['has_children'] = false;
+            self::$byId[(int)$row['id']] = $row;
+            self::$bySlug[(string)$row['slug']] = &self::$byId[(int)$row['id']];
+        }
+
+        foreach (self::$byId as $id => $cat) {
+            if ($cat['parent_id'] !== null && isset(self::$byId[$cat['parent_id']])) {
+                self::$byId[$cat['parent_id']]['children'][] = &self::$byId[$id];
+                self::$byId[$cat['parent_id']]['has_children'] = true;
+            }
+        }
+
+        self::$tree = [];
+        foreach (self::$byId as $id => $cat) {
+            if ($cat['parent_id'] === null && $cat['is_active'] && $cat['show_in_menu']) {
+                self::$tree[] = &self::$byId[$id];
+            }
         }
     }
 

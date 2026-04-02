@@ -61,8 +61,10 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
                   <?php
                     $rootUrl = catUrl((string) $root['slug']);
                     $children = array_filter(
-                        $root['children'] ?? [],
-                        static fn ($child): bool => is_array($child) && (bool) ($child['is_active'] ?? false)
+                      $root['children'] ?? [],
+                      static function ($child): bool {
+                        return is_array($child) && (bool) ($child['is_active'] ?? false);
+                      }
                     );
                   ?>
                   <div class="mobile-category-group">
@@ -94,6 +96,9 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         </li>
         <li class="mobile-drawer__item">
           <a href="/about" class="mobile-drawer__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+        </li>
+        <li class="mobile-drawer__item">
+          <a href="/events" class="mobile-drawer__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
         </li>
         <li class="mobile-drawer__item">
           <a href="/contact" class="mobile-drawer__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>

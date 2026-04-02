@@ -13,29 +13,66 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const grid = document.getElementById("shopGrid");
-    const categoryEl = document.getElementById("shopCategory");
-    const dietaryEl = document.getElementById("shopDietary");
+    const categoryWrap = document.getElementById("filterCategories");
     const sortEl = document.getElementById("shopSort");
     const searchEl = document.getElementById("shopSearch");
-    const applyBtn = document.getElementById("shopFilterBtn");
+    const applyBtn = document.getElementById("applyFiltersBtn");
+    const clearBtn = document.getElementById("clearFiltersBtn");
+    const countEl = document.getElementById("shopCount");
+    const priceRange = document.getElementById("priceRange");
+    const priceRangeVal = document.getElementById("priceRangeVal");
+
+    if (!grid) {
+      return;
+    }
+
+    const getSelectedCategory = () => {
+      const selected = document.querySelector('input[name="filterCat"]:checked');
+      return selected ? String(selected.value || "") : "";
+    };
+
+    const getSelectedDietary = () => {
+      const nodes = Array.from(document.querySelectorAll('input[name="dietary"]:checked'));
+      return nodes.map((node) => node.value).filter(Boolean).join(",");
+    };
 
     const loadCategories = async () => {
       const payload = await utils.apiGet("/api/catalog/categories");
-      const options = (payload.data?.items || [])
-        .map((item) => `<option value="${item.slug}">${item.name}</option>`)
+      const items = payload.data?.items || [];
+      if (!categoryWrap) {
+        return;
+      }
+      const chips = items
+        .map((item) => {
+          return `<label class="filter-chip"><input type="radio" name="filterCat" value="${item.slug}" /><span>${item.name}</span></label>`;
+        })
         .join("");
-      categoryEl.insertAdjacentHTML("beforeend", options);
+      categoryWrap.insertAdjacentHTML("beforeend", chips);
     };
 
     const loadProducts = async () => {
+      grid.innerHTML = '<article class="card"><p class="text-muted">Loading products...</p></article>';
+
       const params = new URLSearchParams();
-      if (searchEl.value.trim()) params.set("q", searchEl.value.trim());
-      if (categoryEl.value) params.set("category", categoryEl.value);
-      if (dietaryEl.value) params.set("dietary", dietaryEl.value);
-      if (sortEl.value) params.set("sort", sortEl.value);
+      if (searchEl && searchEl.value.trim()) params.set("q", searchEl.value.trim());
+
+      const selectedCategory = getSelectedCategory();
+      if (selectedCategory) params.set("category", selectedCategory);
+
+      const selectedDietary = getSelectedDietary();
+      if (selectedDietary) params.set("dietary", selectedDietary);
+
+      if (sortEl && sortEl.value) params.set("sort", sortEl.value);
+      if (priceRange && Number(priceRange.value) > 0) params.set("max_price", String(priceRange.value));
+      params.set("limit", "24");
 
       const payload = await utils.apiGet(`/api/catalog/products?${params.toString()}`);
       const items = payload.data?.items || [];
+
+      if (countEl) {
+        const total = Number(payload.data?.total || items.length || 0);
+        countEl.textContent = `${total} products`;
+      }
 
       if (!items.length) {
         grid.innerHTML = '<article class="card"><p class="text-muted">No products matched your current filters.</p></article>';
@@ -44,9 +81,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       grid.innerHTML = items
         .map((item) => {
+          const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
           return `
             <article class="product-card">
-              <div class="product-card__image"></div>
+              <a class="product-card__image-wrap" href="/product/${item.slug}">
+                <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
+              </a>
               <h3>${item.name}</h3>
               <p class="text-muted">${item.category_name} | ${item.dietary_tag}</p>
               <p>Starting from ${utils.formatInr(item.starting_price)}</p>
@@ -62,6 +102,46 @@ document.addEventListener("DOMContentLoaded", () => {
 
     applyBtn?.addEventListener("click", () => {
       void loadProducts();
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      const allCat = document.querySelector('input[name="filterCat"][value=""]');
+      if (allCat) {
+        allCat.checked = true;
+      }
+      Array.from(document.querySelectorAll('input[name="dietary"]')).forEach((node) => {
+        node.checked = false;
+      });
+      if (priceRange) {
+        priceRange.value = "5000";
+      }
+      if (priceRangeVal) {
+        priceRangeVal.textContent = "Rs5000";
+      }
+      if (searchEl) {
+        searchEl.value = "";
+      }
+      if (sortEl) {
+        sortEl.value = "latest";
+      }
+      void loadProducts();
+    });
+
+    priceRange?.addEventListener("input", () => {
+      if (priceRangeVal) {
+        priceRangeVal.textContent = `Rs${priceRange.value}`;
+      }
+    });
+
+    sortEl?.addEventListener("change", () => {
+      void loadProducts();
+    });
+
+    searchEl?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        void loadProducts();
+      }
     });
 
     grid.addEventListener("click", async (event) => {
@@ -138,7 +218,10 @@ document.addEventListener("DOMContentLoaded", () => {
       variantEl.addEventListener("change", setPriceFromSelectedVariant);
 
       relatedEl.innerHTML = related
-        .map((item) => `<article class="product-card"><div class="product-card__image"></div><h3>${item.name}</h3><p>${utils.formatInr(item.starting_price)}</p><a class="btn btn--secondary" href="/product/${item.slug}">View</a></article>`)
+        .map((item) => {
+          const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
+          return `<article class="product-card"><a class="product-card__image-wrap" href="/product/${item.slug}"><img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" /></a><h3>${item.name}</h3><p>${utils.formatInr(item.starting_price)}</p><a class="btn btn--secondary" href="/product/${item.slug}">View</a></article>`;
+        })
         .join("");
 
       addBtn?.addEventListener("click", async () => {
@@ -262,9 +345,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     return items
-      .map((item) => `
+      .map((item) => {
+        const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
+        return `
         <article class="product-card">
-          <div class="product-card__image"></div>
+          <a class="product-card__image-wrap" href="/product/${item.slug}">
+            <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
+          </a>
           <h3>${item.name}</h3>
           <p class="text-muted">${item.short_description || ""}</p>
           <p>${utils.formatInr(item.starting_price || 0)}</p>
@@ -273,7 +360,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <button class="btn btn--ghost" type="button" data-remove-wishlist="${item.product_id}">Remove</button>
           </div>
         </article>
-      `)
+      `;
+      })
       .join("");
   };
 
@@ -614,9 +702,13 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         emptyState.style.display = "none";
         grid.innerHTML = items
-          .map((item) => `
+          .map((item) => {
+            const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
+            return `
             <article class="product-card">
-              <div class="product-card__image"></div>
+              <a class="product-card__image-wrap" href="/product/${item.slug}">
+                <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
+              </a>
               <h3>${item.name}</h3>
               <p class="text-muted">${item.short_description || ""}</p>
               <p>${utils.formatInr(item.starting_price || 0)}</p>
@@ -626,7 +718,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 <button class="btn btn--ghost" type="button" data-remove-wishlist="${item.product_id}">Remove</button>
               </div>
             </article>
-          `)
+          `;
+          })
           .join("");
       }
     };
@@ -930,6 +1023,129 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
+  const initEventsPage = () => {
+    const page = document.querySelector('[data-page="events"]');
+    if (!page) {
+      return;
+    }
+
+    const grid = document.getElementById("eventsGrid");
+    const filterButtons = Array.from(document.querySelectorAll("[data-events-filter]"));
+    let activeFilter = "all";
+
+    const renderEventCard = (item) => {
+      const startsAt = item.starts_at ? new Date(item.starts_at).toLocaleString() : "Date to be announced";
+      const venue = item.online_link ? "Online" : (item.location_text || "Nashik");
+      return `
+        <article class="course-program-card">
+          <div class="course-program-card__icon">${item.event_type === "webinar" ? "💻" : "🎤"}</div>
+          <h3 class="course-program-card__title">${item.title}</h3>
+          <p class="course-program-card__desc">${item.short_description || "Details available on event page."}</p>
+          <div class="course-program-card__meta">
+            <span>📅 ${startsAt}</span>
+            <span>📍 ${venue}</span>
+          </div>
+          <div class="course-program-card__footer">
+            <span class="course-program-card__price">${item.seats_available || 0} seats left</span>
+            <a href="/events/${item.slug}" class="btn btn--primary btn--sm">${item.registration_cta_label || "View Details"}</a>
+          </div>
+        </article>
+      `;
+    };
+
+    const loadEvents = async () => {
+      const query = activeFilter === "all" ? "" : `?type=${encodeURIComponent(activeFilter)}`;
+      const payload = await utils.apiGet(`/api/catalog/events${query}`);
+      const items = payload.data?.items || [];
+      grid.innerHTML = items.length
+        ? items.map((item) => renderEventCard(item)).join("")
+        : '<article class="card"><p class="text-muted">No published events available.</p></article>';
+    };
+
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        activeFilter = button.getAttribute("data-events-filter") || "all";
+        filterButtons.forEach((node) => node.classList.remove("btn--primary"));
+        filterButtons.forEach((node) => node.classList.add("btn--secondary"));
+        button.classList.add("btn--primary");
+        button.classList.remove("btn--secondary");
+        await loadEvents();
+      });
+    });
+
+    void loadEvents();
+  };
+
+  const initEventDetailPage = () => {
+    const page = document.querySelector('[data-page="event-detail"]');
+    if (!page) {
+      return;
+    }
+
+    const slug = page.getAttribute("data-event-slug") || "";
+    const title = document.getElementById("eventDetailTitle");
+    const shortDesc = document.getElementById("eventDetailShort");
+    const description = document.getElementById("eventDetailDescription");
+    const type = document.getElementById("eventDetailType");
+    const instructor = document.getElementById("eventDetailInstructor");
+    const startsAt = document.getElementById("eventDetailStartsAt");
+    const status = document.getElementById("eventDetailStatus");
+    const seats = document.getElementById("eventDetailSeats");
+    const category = document.getElementById("eventDetailCategory");
+    const location = document.getElementById("eventDetailLocation");
+    const onlineLink = document.getElementById("eventDetailOnlineLink");
+    const slugField = document.getElementById("eventDetailSlugField");
+    const form = document.getElementById("eventDetailRegisterForm");
+    const formStatus = document.getElementById("eventDetailRegisterStatus");
+    const submitBtn = document.getElementById("eventDetailSubmitBtn");
+
+    const loadDetail = async () => {
+      const payload = await utils.apiGet(`/api/catalog/events/${slug}`);
+      const eventItem = payload.data?.event || {};
+
+      title.textContent = eventItem.title || "Event unavailable";
+      shortDesc.textContent = eventItem.short_description || "";
+      description.textContent = eventItem.full_description || "";
+      type.textContent = eventItem.event_type || "event";
+      instructor.textContent = eventItem.instructor_name || "-";
+      startsAt.textContent = eventItem.starts_at ? new Date(eventItem.starts_at).toLocaleString() : "-";
+      status.textContent = eventItem.event_status || "-";
+      seats.textContent = `${eventItem.seats_available || 0} / ${eventItem.capacity || 0}`;
+      category.textContent = eventItem.event_category || "-";
+      location.textContent = eventItem.location_text || "Online";
+
+      if (eventItem.online_link) {
+        onlineLink.textContent = "Join Link";
+        onlineLink.href = eventItem.online_link;
+      } else {
+        onlineLink.textContent = "-";
+        onlineLink.href = "#";
+      }
+
+      slugField.value = eventItem.slug || slug;
+      submitBtn.textContent = eventItem.registration_cta_label || "Submit Registration";
+    };
+
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const payload = Object.fromEntries(new FormData(form).entries());
+      try {
+        await utils.apiPost("/api/inquiries/event", payload);
+        formStatus.textContent = "Registration submitted. Team Cakeouflage will contact you shortly.";
+        form.reset();
+        slugField.value = slug;
+        await loadDetail();
+      } catch (error) {
+        formStatus.textContent = error.message;
+      }
+    });
+
+    void loadDetail().catch((error) => {
+      title.textContent = "Event unavailable";
+      shortDesc.textContent = error.message;
+    });
+  };
+
   const initCustomCakeInquiry = () => {
     const page = document.querySelector('[data-page="custom-cake-inquiry"]');
     if (!page) {
@@ -1099,6 +1315,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initContactForm();
   initCoursePage();
   initCourseDetailPage();
+  initEventsPage();
+  initEventDetailPage();
   initCustomCakeInquiry();
   initB2bAuthForms();
   void initB2bDashboard();
