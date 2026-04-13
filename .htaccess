@@ -1,4 +1,9 @@
 RewriteEngine On
+RewriteBase /Cakeouflage-E-commerce/
+
+# ✅ Allow uploads folder direct access
+RewriteCond %{REQUEST_URI} ^/Cakeouflage-E-commerce/uploads/
+RewriteRule ^ - [L]
 
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

@@ -47,19 +47,21 @@ final class ProductImageService
         return self::GLOBAL_PLACEHOLDER;
     }
 
-    public static function resolve(?string $path, ?string $categorySlug = null): string
-    {
-        $candidate = trim((string)$path);
-        if ($candidate !== '') {
-            if (self::isExternalUrl($candidate)) {
-                return $candidate;
-            }
-            if (self::isReadableWebPath($candidate)) {
-                return self::normalizeWebPath($candidate);
-            }
+   public static function resolve(?string $path, ?string $categorySlug = null): string
+{
+    
+    $candidate = trim((string)$path);
+
+    if ($candidate !== '') {
+        if (self::isExternalUrl($candidate)) {
+            return $candidate;
         }
-        return self::placeholderForCategory($categorySlug);
+
+        return '/Cakeouflage-E-commerce' . self::normalizeWebPath($candidate);
     }
+
+    return self::placeholderForCategory($categorySlug);
+}
 
     private static function isExternalUrl(string $path): bool
     {

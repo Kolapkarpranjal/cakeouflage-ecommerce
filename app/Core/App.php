@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Core;
@@ -232,8 +233,17 @@ final class App
     public function run(): void
     {
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+      $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+// 👇 HE ADD KAR (NEW CODE)
+$basePath = '/Cakeouflage-E-commerce';
+if (strpos($uri, $basePath) === 0) {
+    $uri = substr($uri, strlen($basePath));
+}
+
+$uri = rtrim($uri, '/') ?: '/';
+
+ 
         if ($this->requiresCsrfProtection($method, $uri) && !Csrf::validateRequest()) {
             Response::json([
                 'success' => false,
@@ -247,8 +257,8 @@ final class App
                 continue;
             }
 
-            $pattern = preg_replace('#:([a-zA-Z_][a-zA-Z0-9_]*)#', '([^/]+)', $route['path']);
-            $pattern = '#^' . $pattern . '$#';
+           $pattern = preg_replace('#:([\w]+)#', '([^/]+)', $route['path']);
+$pattern = '#^' . str_replace('/', '\/', $pattern) . '$#';
 
             if ($pattern === null) {
                 continue;

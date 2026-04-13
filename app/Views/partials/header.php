@@ -36,10 +36,12 @@ if (!function_exists('navNodeHasActivePath')) {
 }
 
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$baseUrl= '/Cakeouflage-E-commerce';
+$currentPath =  str_replace($baseUrl, '' , $currentPath);
 
 /** @var list<array<string,mixed>> $navTree */
 $navTree = $navTree ?? [];
-$shopActive = $currentPath === '/shop' || $currentPath === '/category';
+$shopActive = strpos($currentPath, '/shop') === 0 || $currentPath === '/category';
 foreach ($navTree as $root) {
     if (navNodeHasActivePath($root, $currentPath)) {
         $shopActive = true;
@@ -64,18 +66,14 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
 
 <header class="site-header" id="siteHeader">
   <div class="site-header__inner container">
-    <a href="/" class="site-logo" aria-label="Cakeouflage home">
-      <span class="site-logo__monogram" aria-hidden="true">C</span>
-      <span class="site-logo__text">
-        <strong class="site-logo__brand">Cakeouflage</strong>
-        <span class="site-logo__sub">Handcrafted Patisserie</span>
-      </span>
-    </a>
+  <a href="<?= $baseUrl ?>/" class="site-logo" aria-label="Cakeouflage home">
+<img src="/Cakeouflage-E-commerce/client/assets/images/logo.svg" >
+</a>
 
     <nav class="site-nav" aria-label="Primary navigation">
       <ul class="site-nav__list">
         <li class="site-nav__item">
-          <a href="/" class="site-nav__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
+          <a href="<?=$baseUrl?>/" class="site-nav__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
         </li>
 
         <?php if (!empty($navTree)): ?>
@@ -107,15 +105,15 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
                     );
                   ?>
                   <div class="nav-mega__col">
-                    <a href="<?= htmlspecialchars($rootUrl) ?>" class="nav-mega__heading">
+                    <a href="<?=$baseUrl . htmlspecialchars($rootUrl) ?>" class="nav-mega__heading">
                       <?= htmlspecialchars((string) $root['name']) ?>
                     </a>
 
                     <?php if (!empty($children)): ?>
                       <ul class="nav-mega__links">
-                        <?php foreach ($children as $child): ?>
+                        <?php foreach ($children as $child):?>
                           <li>
-                            <a href="<?= htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="nav-mega__link">
+                            <a href="<?=$baseUrl . htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="nav-mega__link">
                               <?= htmlspecialchars((string) $child['name']) ?>
                             </a>
                           </li>
@@ -128,29 +126,29 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
                 <?php endforeach; ?>
 
                 <div class="nav-mega__footer">
-                  <a href="/shop" class="nav-mega__view-all">Browse all products</a>
-                  <a href="/custom-cake-inquiry" class="btn btn--sm btn--primary">Custom cake inquiry</a>
+                  <a href="<?=$baseUrl?>/shop" class="nav-mega__view-all">Browse all products</a>
+                  <a href="<?=$baseUrl?>/custom-cake-inquiry" class="btn btn--sm btn--primary">Custom cake inquiry</a>
                 </div>
               </div>
             </div>
           </li>
         <?php else: ?>
           <li class="site-nav__item">
-            <a href="/shop" class="site-nav__link<?= $shopActive ? ' is-active' : '' ?>">Shop</a>
+            <a href="<?=$baseUrl?>/shop" class="site-nav__link<?= $shopActive ? ' is-active' : '' ?>">Shop</a>
           </li>
         <?php endif; ?>
 
         <li class="site-nav__item">
-          <a href="/custom-cake-inquiry" class="site-nav__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
+          <a href="<?=$baseUrl?>/custom-cake-inquiry" class="site-nav__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
         </li>
         <li class="site-nav__item">
-          <a href="/about" class="site-nav__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+          <a href="<?=$baseUrl?>/about" class="site-nav__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
         </li>
         <li class="site-nav__item">
-          <a href="/events" class="site-nav__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
+          <a href="<?=$baseUrl?>/events" class="site-nav__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
         </li>
         <li class="site-nav__item">
-          <a href="/contact" class="site-nav__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>
+          <a href="<?=$baseUrl?>/contact" class="site-nav__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>
         </li>
       </ul>
     </nav>
@@ -159,17 +157,17 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
       <button class="header-action-btn header-action-btn--desktop-only" id="searchToggle" type="button" aria-label="Search" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       </button>
-      <a href="/wishlist" class="header-action-btn header-action-btn--desktop-only" aria-label="Wishlist">
+      <a href="<?= $baseUrl ?>/wishlist" class="header-action-btn header-action-btn--desktop-only" aria-label="Wishlist">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       </a>
-      <a href="/account" class="header-action-btn header-action-btn--desktop-only" aria-label="Account">
+      <a href="<?= $baseUrl ?>/account" class="header-action-btn header-action-btn--desktop-only" aria-label="Account">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </a>
-      <a href="/cart" class="header-action-btn header-cart-btn" aria-label="Cart">
+      <a href="<?= $baseUrl ?>/cart" class="header-action-btn header-cart-btn" aria-label="Cart">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span class="cart-bubble" id="cartCount">0</span>
       </a>
-      <a href="/shop" class="btn btn--sm btn--primary header-cta">Order Now</a>
+      <a href="<?= $baseUrl ?>/shop" class="btn btn--sm btn--primary header-cta">Order Now</a>
       <button class="header-action-btn mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Open menu" aria-expanded="false">
         <span class="hamburger-icon" aria-hidden="true">
           <span></span>
@@ -182,7 +180,7 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
 
   <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-hidden="true" hidden>
     <div class="search-overlay__inner container">
-      <form class="search-overlay__form" action="/shop" method="get" role="search">
+      <form class="search-overlay__form" action="<?=$baseUrl?>/shop" method="get" role="search">
         <input
           type="search"
           name="q"

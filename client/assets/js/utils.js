@@ -1,3 +1,4 @@
+const BASE_URL= "/Cakeouflage-E-commerce";
 window.CakeouflageUtils = {
   productPlaceholder: "/client/assets/images/placeholders/product-generic.svg",
   getCsrfToken() {
@@ -29,7 +30,7 @@ window.CakeouflageUtils = {
     let response;
 
     try {
-      response = await fetch(url, {
+      response = await fetch(BASE_URL+ url, {
         credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",

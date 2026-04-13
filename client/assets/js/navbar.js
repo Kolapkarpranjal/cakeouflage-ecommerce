@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("searchInput");
   const cartCountDesktop = document.getElementById("cartCount");
   const cartCountMobile = document.getElementById("mobileCartCount");
-  const desktopMediaQuery = window.matchMedia("(min-width: 1024px)");
+  const desktopMediaQuery = window.matchMedia("(min-width: 1024px)") || {};
 
   const syncBodyState = () => {
     const drawerOpen = drawer?.classList.contains("is-open");
@@ -185,14 +185,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const syncViewportState = (mediaQuery) => {
-    if (mediaQuery.matches) {
-      closeDrawer();
-    } else {
-      closeDesktopMega();
-      closeSearch();
-    }
-  };
+ const syncViewportState = (mediaQuery) => {
+  if (!mediaQuery) return;
+
+  if (mediaQuery.matches) {
+    if (drawer) closeDrawer();
+  } else {
+    closeDesktopMega();
+    closeSearch();
+  }
+};
 
   if (typeof desktopMediaQuery.addEventListener === "function") {
     desktopMediaQuery.addEventListener("change", syncViewportState);
@@ -224,11 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   if (cartCountDesktop) {
-    const observer = new MutationObserver(() => {
-      updateCartCount(cartCountDesktop.textContent);
-    });
-
-    observer.observe(cartCountDesktop, { childList: true, characterData: true, subtree: true });
+   updateCartCount(cartCountDesktop.textContent);
   }
 
   try {

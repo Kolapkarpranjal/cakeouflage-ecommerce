@@ -59,7 +59,7 @@
           <p id="couponStatus" class="form-feedback" aria-live="polite"></p>
         </div>
 
-        <a href="/checkout" class="btn btn--primary btn--lg btn--block" id="checkoutBtn">Proceed to Checkout →</a>
+       <a href="/Cakeouflage-E-commerce/checkout" class="btn btn--primary btn--lg btn--block" id="checkoutBtn">Proceed to Checkout →</a>
 
         <div class="cart-trust">
           <span>🔒 Secure checkout</span>

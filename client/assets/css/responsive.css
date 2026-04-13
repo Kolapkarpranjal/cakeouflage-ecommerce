@@ -76,8 +76,13 @@
   .why-grid        { grid-template-columns: repeat(3, 1fr); }
   .testimonials-grid { grid-template-columns: repeat(2, 1fr); }
   .featured-cats .category-grid { grid-template-columns: repeat(3, 1fr); }
+  
 }
 
+
+@media (min-width: 768px) {
+  
+}
 /* ──────────────────────────────────────────────────────────────
    1024px — Desktop (nav visible, drawer hidden)
    ────────────────────────────────────────────────────────────── */

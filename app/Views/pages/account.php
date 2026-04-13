@@ -25,8 +25,8 @@
             <span class="account-gate__icon">🎂</span>
             <h2>Sign in to Your Account</h2>
             <p>View your orders, wishlist, and manage your profile.</p>
-            <a href="/login" class="btn btn--primary btn--lg">Sign In</a>
-            <p>New here? <a href="/register" class="link">Create an account →</a></p>
+           <a href="/Cakeouflage-E-commerce/login" class="btn btn--primary btn--lg">Sign In</a>
+            <p>New here? <a href="/Cakeouflage-E-commerce/register" class="link">Create an account →</a></p>
           </div>
         </div>
 

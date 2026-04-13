@@ -3,17 +3,10 @@
 ?>
 
 <!-- PAGE HERO -->
-<section class="page-hero page-hero--about" aria-label="About us hero">
-  <div class="container">
-    <div class="page-hero__inner">
-      <span class="page-hero__eyebrow">✦ Our Story</span>
-      <h1 class="page-hero__title">Born in Nashik.<br>Built on Passion.</h1>
-      <p class="page-hero__subtitle">We bake sweet wonderful happy memories — one handcrafted cake at a time.</p>
-    </div>
-  </div>
-</section>
+<section class="page-hero hero-slider"></section>
 
-<!-- BRAND STORY -->
+
+<!-- BRAND STORY 
 <section class="section section--white" aria-label="Brand story">
   <div class="container">
     <div class="about-story-grid">
@@ -61,79 +54,148 @@
     </div>
   </div>
 </section>
-
-<!-- VALUES -->
-<section class="section section--tinted" aria-label="Our values">
+-->
+<!-- BRAND STORY -->
+<section class="section section--white about-story" aria-label="Brand story">
   <div class="container">
-    <div class="section-header section-header--center">
-      <div class="section-label">Why Choose Us</div>
-      <h2 class="section-title">Every Cake, A Promise</h2>
-      <p class="section-desc">Our values are baked into everything we make.</p>
+    <div class="about-story__doodles" aria-hidden="true">
+      <span class="about-story__doodle about-story__doodle--cupcake">🧁</span>
+      <span class="about-story__doodle about-story__doodle--slice">🍰</span>
+      <span class="about-story__doodle about-story__doodle--sparkle">✨</span>
     </div>
-    <div class="values-grid">
-      <div class="value-card">
-        <div class="value-card__icon">🌾</div>
-        <h3 class="value-card__title">Premium Ingredients</h3>
-        <p class="value-card__desc">We source only the finest Belgian chocolate, seasonal fruits, and artisan dairy — never compromise on quality.</p>
-      </div>
-      <div class="value-card">
-        <div class="value-card__icon">🎨</div>
-        <h3 class="value-card__title">Artisanal Craftsmanship</h3>
-        <p class="value-card__desc">Every cake is hand-decorated by our in-house team with meticulous attention to detail and design.</p>
-      </div>
-      <div class="value-card">
-        <div class="value-card__icon">✏️</div>
-        <h3 class="value-card__title">Fully Customisable</h3>
-        <p class="value-card__desc">From flavour to design, every celebration cake is tailored to your vision — no two are the same.</p>
-      </div>
-      <div class="value-card">
-        <div class="value-card__icon">🥚</div>
-        <h3 class="value-card__title">Dietary Options</h3>
-        <p class="value-card__desc">Eggless, vegan, sugar-free, and gluten-free options available across most of our catalog.</p>
-      </div>
-      <div class="value-card">
-        <div class="value-card__icon">🎁</div>
-        <h3 class="value-card__title">Premium Gifting</h3>
-        <p class="value-card__desc">Festival hampers, corporate gifting, and curated dessert boxes — beautifully packaged and ready to gift.</p>
-      </div>
-      <div class="value-card">
-        <div class="value-card__icon">📚</div>
-        <h3 class="value-card__title">Cake Workshops</h3>
-        <p class="value-card__desc">Learn the art of cake making with our hands-on workshops for beginners, home bakers, and professionals.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ABOUT CHEF -->
-<section class="section section--white" aria-label="About the chef">
-  <div class="container">
-    <div class="about-chef-grid">
-      <div class="about-chef__copy">
-        <div class="section-label">About the Chef</div>
-        <h2 class="section-title">Chef Ansh Mehra</h2>
-        <p>Cakeouflage started as a passion project in 2017, founded by a mother-son duo when Chef Ansh Mehra was still in school. With a natural talent for baking and a strong creative vision, Ansh pursued formal education at the <strong>Academy of Pastry and Culinary Arts</strong>.</p>
-        <p>After graduating, he joined the <strong>Oberoi Hotel Group</strong> to build professional experience in luxury hospitality pastry kitchens. In 2022, Ansh returned to Nashik to expand Cakeouflage — with the vision of building Nashik's most trusted and premium artisan cake brand.</p>
-        <div class="chef-credentials">
-          <div class="chef-cred"><span>🎓</span> Academy of Pastry &amp; Culinary Arts</div>
-          <div class="chef-cred"><span>🏨</span> Oberoi Hotel Group, Professional Training</div>
-          <div class="chef-cred"><span>📍</span> Based in Nashik, Maharashtra</div>
-        </div>
-      </div>
-      <div class="about-chef__visual">
-        <div class="about-chef__img-frame">
-          <img src="/client/assets/images/chef-ansh.jpg"
-               alt="Chef Ansh Mehra — Cakeouflage"
-               class="about-chef__img"
-               loading="lazy"
-               onerror="this.style.display='none'">
-          <div class="about-chef__img-placeholder">
-            <span>👨‍🍳</span>
-            <span>Chef Ansh</span>
+    <div class="about-story__inner about-story--compact">
+      <div class="about-story__copy about-story__copy--centered">
+        <div class="section-label">About Us</div>
+        <h2 class="section-title">A Passion Project That Became Nashik's Favourite Patisserie</h2>
+        <p>Cakeouflage is an artisanal bakehouse that started in 2017 as a mother-son passion project — with little chef Ansh Mehra still in school and Ritu, a housewife, working side by side.</p>
+        <p>After formal training at the Academy of Pastry and Culinary Arts and hands-on experience at the Oberoi Hotel Group, Ansh returned to Nashik in 2022 with one clear vision: to make Cakeouflage the definitive dessert and celebration cake brand of Nashik.</p>
+        <p>Cakeouflage is a premium artisanal cake studio from Nashik, creating custom celebration cakes, premium dessert gifts, and designer bakery experiences.</p>
+        <p>We use handpicked ingredients and craft every order with detailed decorating skill, plus sugar-free, vegan, and gluten-free choices for celebrations of all kinds.</p>
+        <p>From wedding tiered cakes to festive hampers and pop-up dessert bars, our cakes are made to be remembered.</p>
+    <div class="about-story__inner">
+ <!-- <div class="about-story__copy about-story__copy--centered">
+            <span class="about-stat__num">2017</span>
+            <span class="about-stat__label">Established</span>
+          </div>
+          <div class="about-stat">
+            <span class="about-stat__num">5000+</span>
+            <span class="about-stat__label">Cakes Delivered</span>
+          </div>
+          <div class="about-stat">
+            <span class="about-stat__num">4.9★</span>
+            <span class="about-stat__label">Average Rating</span>
           </div>
         </div>
       </div>
     </div>
+  </div> 
+-->
+</section>
+<!-- VALUES WHY CHOOSE US-->
+<section class="section section--tinted" aria-label="Our values">
+  <div class="container">
+
+    <div class="section-header section-header--center">
+      <div class="section-label">Why Choose Us</div>
+      <h2 class="section-title luxury-title">Every Cake, A Promise</h2>
+      <p class="section-desc">Our values are baked into everything we make.</p>
+    </div>
+
+    <div class="values-grid">
+
+      <div class="value-card">
+        <div class="value-icon">🌾</div>
+        <h3>Premium Ingredients</h3>
+        <p>We source only the finest Belgian chocolate, seasonal fruits, and artisan dairy.</p>
+      </div>
+
+      <div class="value-card">
+        <div class="value-icon">🎨</div>
+        <h3>Artisanal Craftsmanship</h3>
+        <p>Each cake is hand-decorated with precision and a touch of artistry.</p>
+      </div>
+
+      <div class="value-card">
+        <div class="value-icon">✏️</div>
+        <h3>Fully Customisable</h3>
+        <p>Your vision, your cake — completely tailored to your celebration.</p>
+      </div>
+
+      <div class="value-card">
+        <div class="value-icon">🥚</div>
+        <h3>Dietary Options</h3>
+        <p>Eggless, vegan, and gluten-free options crafted with the same care.</p>
+      </div>
+
+      <div class="value-card">
+        <div class="value-icon">🎁</div>
+        <h3>Premium Gifting</h3>
+        <p>Elegant dessert boxes and curated hampers for every occasion.</p>
+      </div>
+
+      <div class="value-card">
+        <div class="value-icon">📚</div>
+        <h3>Cake Workshops</h3>
+        <p>Learn baking with hands-on workshops for all skill levels.</p>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<!-- ABOUT CHEF -->
+<section class="section section--white chef-timeline" aria-label="About the chef">
+  <div class="container">
+
+    <!-- Intro -->
+    <div class="section-header section-header--center">
+      <div class="section-label">About the Chef</div>
+      <h2 class="section-title luxury-title">Chef Ansh Mehra</h2>
+      <p class="section-desc chef-quote">
+        “Every cake is not just baked — it’s crafted to be remembered.”
+      </p>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline">
+
+      <div class="timeline-item">
+        <div class="timeline-dot">🎂</div>
+        <div class="timeline-content">
+          <span class="timeline-year">2017</span>
+          <h3>The Beginning</h3>
+          <p>Started as a passion project by a mother-son duo while Ansh was still in school.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot">🎓</div>
+        <div class="timeline-content">
+          <h3>Formal Training</h3>
+          <p>Studied at the Academy of Pastry and Culinary Arts to master professional baking.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot">🏨</div>
+        <div class="timeline-content">
+          <h3>Luxury Experience</h3>
+          <p>Worked with the Oberoi Hotel Group, gaining expertise in high-end pastry kitchens.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-dot">📍</div>
+        <div class="timeline-content">
+          <span class="timeline-year">2022</span>
+          <h3>Return to Nashik</h3>
+          <p>Returned to expand Cakeouflage into a premium artisan cake brand.</p>
+        </div>
+      </div>
+
+    </div>
+
   </div>
 </section>
 
@@ -178,7 +240,7 @@
     </div>
   </div>
 </section>
-
+ <?php /*
 <!-- CTA STRIP -->
 <section class="cta-strip" aria-label="Call to action">
   <div class="container cta-strip__inner">
@@ -191,4 +253,28 @@
       <a href="/contact" class="btn btn--outline-white btn--lg">Custom Enquiry</a>
     </div>
   </div>
-</section>
+</section>*/?>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const hero = document.querySelector(".hero-slider");
+
+  const images = [
+   "/Cakeouflage-E-commerce/client/assets/images/slide1.png",
+    "/Cakeouflage-E-commerce/client/assets/images/slide2.png",
+      "/Cakeouflage-E-commerce/client/assets/images/slide3.png",
+  ];
+
+  let index = 0;
+
+  function changeHeroImage() {
+    hero.style.backgroundImage = `url(${images[index]})`;
+    index = (index + 1) % images.length;
+  }
+
+  changeHeroImage();
+  setInterval(changeHeroImage, 3000);
+
+});
+</script>

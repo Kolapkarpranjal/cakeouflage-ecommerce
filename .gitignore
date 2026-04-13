@@ -1,5 +1,6 @@
-.env
-.DS_Store
-.vscode/
-uploads/
-vendor/
+.env*
+storage/
+*.log
+test.php
+env-test.php
+check-env.php

@@ -3,7 +3,10 @@
  * Mobile drawer — single expandable category navigation
  * $navTree injected by View::render()
  */
+
 declare(strict_types=1);
+
+$base = '/Cakeouflage-E-commerce';
 
 if (!function_exists('catUrl')) {
     function catUrl(string $slug): string
@@ -37,7 +40,7 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
     <nav class="mobile-drawer__nav">
       <ul class="mobile-drawer__list">
         <li class="mobile-drawer__item">
-          <a href="/" class="mobile-drawer__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
+<a href="<?= $base ?>/" class="mobile-drawer__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
         </li>
 
         <?php if (!empty($navTree)): ?>
@@ -87,21 +90,21 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
           </li>
         <?php else: ?>
           <li class="mobile-drawer__item">
-            <a href="/shop" class="mobile-drawer__link<?= $shopActive ? ' is-active' : '' ?>">Shop</a>
+            <a href="<?= $base ?>/shop" class="mobile-drawer__link<?= $shopActive ? ' is-active' : '' ?>">Shop</a>
           </li>
         <?php endif; ?>
 
         <li class="mobile-drawer__item">
-          <a href="/custom-cake-inquiry" class="mobile-drawer__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
+          <a href="<?= $base ?>/custom-cake-inquiry" class="mobile-drawer__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
         </li>
         <li class="mobile-drawer__item">
-          <a href="/about" class="mobile-drawer__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+    <a href="<?= $base ?>/about" class="mobile-drawer__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
         </li>
         <li class="mobile-drawer__item">
-          <a href="/events" class="mobile-drawer__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
+            <a href="<?= $base ?>/events" class="mobile-drawer__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
         </li>
         <li class="mobile-drawer__item">
-          <a href="/contact" class="mobile-drawer__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>
+         <a href="<?= $base ?>/contact" class="mobile-drawer__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>
         </li>
       </ul>
     </nav>
@@ -115,7 +118,7 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         <svg viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         View Cart (<span id="mobileCartCount">0</span>)
       </a>
-      <a href="/custom-cake-inquiry" class="btn btn--secondary btn--block mobile-drawer__cta">Custom Cake</a>
+      <a href="<?= $base ?>/custom-cake-inquiry" class="btn btn--secondary btn--block mobile-drawer__cta">Custom Cake</a>
     </div>
   </div>
 </aside>

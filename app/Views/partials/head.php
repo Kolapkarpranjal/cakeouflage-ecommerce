@@ -12,11 +12,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/client/assets/css/tokens.css" />
-  <link rel="stylesheet" href="/client/assets/css/base.css" />
-  <link rel="stylesheet" href="/client/assets/css/layout.css" />
-  <link rel="stylesheet" href="/client/assets/css/components.css" />
-  <link rel="stylesheet" href="/client/assets/css/pages.css" />
-  <link rel="stylesheet" href="/client/assets/css/responsive.css" />
+ <link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/tokens.css" />
+<link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/base.css" />
+<link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/layout.css" />
+<link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/components.css" />
+<link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/pages.css" />
+<link rel="stylesheet" href="/Cakeouflage-E-commerce/client/assets/css/responsive.css" />
 </head>
 <body>

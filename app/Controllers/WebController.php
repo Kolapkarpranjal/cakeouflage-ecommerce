@@ -155,7 +155,8 @@ final class WebController
         $children = CategoryService::getChildren((int)$cat['id']);
 
         // Collect all descendant product IDs (self + children + grandchildren)
-        $descIds = CategoryService::getDescendantIds((int)$cat['id']);
+        $descIds = [(int)$cat['id']];
+       
         if (empty($descIds)) {
             $products = [];
             $totalProducts = 0;
@@ -163,16 +164,27 @@ final class WebController
             $filterSql  = '';
             $filterArgs = [];
 
-            // Dietary filter  ?dietary=vegan,eggless
-            if (!empty($_GET['dietary'])) {
-                $tags    = array_map('trim', explode(',', $_GET['dietary']));
-                $allowed = ['vegan', 'eggless', 'sugar_free', 'gluten_free'];
-                $tags    = array_intersect($tags, $allowed);
-                if ($tags) {
-                    $cols = implode(' AND ', array_map(function ($t) { return "p.is_{$t} = 1"; }, $tags));
-                    $filterSql .= " AND ($cols)";
-                }
-            }
+         // Dietary filter
+if (!empty($_GET['dietary'])) {
+
+    $allowed = ['vegan', 'eggless', 'sugar_free', 'gluten_free'];
+
+    // 👉 handle BOTH cases (string + array)
+    $tags = is_array($_GET['dietary'])
+        ? $_GET['dietary']
+        : explode(',', $_GET['dietary']);
+
+    $tags = array_map('trim', $tags);
+    $tags = array_intersect($tags, $allowed);
+
+    if ($tags) {
+        $cols = implode(' AND ', array_map(function ($t) {
+          return "p.dietary_tag = '{$t}'";
+        }, $tags));
+
+        $filterSql .= " AND ($cols)";
+    }
+}
 
             // Price filter  ?max_price=1500
             if (!empty($_GET['max_price']) && is_numeric($_GET['max_price'])) {
@@ -189,7 +201,7 @@ final class WebController
                 'price_desc'=> 'min_price DESC',
                 'popular'   => 'p.id DESC',
             ];
-            $sort    = $sortMap[$_GET['sort'] ?? ''] ?? 'p.sort_order ASC, p.name ASC';
+            $sort    = $sortMap[$_GET['sort'] ?? ''] ?? 'p.id DESC';
 
             // Count
             $countSql = "
@@ -197,7 +209,7 @@ final class WebController
                 FROM products p
                 LEFT JOIN (SELECT product_id, MIN(price) AS price
                            FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
-                WHERE p.collection_category_id IN ($idPlaceholders)
+                WHERE p.subcategory_id IN ($idPlaceholders)
                                     AND p.deleted_at IS NULL
                                     AND p.availability_status != 'draft'
                 $filterSql
@@ -219,7 +231,7 @@ final class WebController
                 LEFT JOIN product_variants pv ON pv.product_id = p.id
                 LEFT JOIN (SELECT product_id, MIN(price) AS price
                            FROM product_variants GROUP BY product_id) pv_min ON pv_min.product_id = p.id
-                WHERE p.collection_category_id IN ($idPlaceholders)
+                WHERE p.subcategory_id IN ($idPlaceholders)
                                     AND p.deleted_at IS NULL
                                     AND p.availability_status != 'draft'
                 $filterSql
@@ -316,7 +328,7 @@ final class WebController
                    (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
             FROM products p
             LEFT JOIN product_variants pv ON pv.product_id = p.id
-                        WHERE p.collection_category_id = ?
+                        WHERE p.subcategory_id = ?
                             AND p.id != ?
                             AND p.deleted_at IS NULL
                             AND p.availability_status != 'draft'

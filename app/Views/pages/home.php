@@ -6,7 +6,7 @@
 $featuredCategories = $featuredCategories ?? [];
 $bestsellerProducts = $bestsellerProducts ?? [];
 $testimonials       = $testimonials ?? [];
-$homeAssetBase      = '/client/assets/images/home';
+$homeAssetBase      = $baseUrl . '/client/assets/images/home';
 $collectionAssetMap = [
     'cakes' => $homeAssetBase . '/collection-birthday.svg',
     'wedding-cakes' => $homeAssetBase . '/collection-wedding.svg',
@@ -184,37 +184,40 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
       preload="metadata"
       poster="<?= htmlspecialchars($homeAssetBase . '/hero-poster.svg', ENT_QUOTES, 'UTF-8') ?>"
     >
-      <source src="/uploads/media/home-hero.mp4" type="video/mp4">
+      <source src="<?= $baseUrl ?>/client/assets/images/intro.mp4" type="video/mp4">
     </video>
   </div>
   <div class="home-hero__overlay"></div>
 
   <div class="container home-hero__inner">
     <div class="home-hero__copy" data-animate="fade-up">
-      <span class="home-kicker home-kicker--light">Premium Cake Studio • Nashik</span>
-      <h1 class="home-hero__title">Cakes made to be remembered.</h1>
+      
+      <h1 class="home-hero__title">Handcrafted patisserie </h1>
       <p class="home-hero__subtitle">
-        Custom celebration cakes, polished dessert tables, and fresh bakes that feel modern,
-        minimal, and unmistakably handcrafted.
+     We bake sweet wonderful happy memories
       </p>
 
-      <div class="home-hero__actions">
-        <a href="/shop" class="btn btn--primary btn--lg">Order a Cake</a>
-        <a href="/custom-cake-inquiry" class="btn btn--secondary btn--lg">Design Custom Cake</a>
+   <?php /*
+     <div class="home-hero__actions">
+        <a href="<?= $baseUrl ?>/shop" class="btn btn--primary btn--lg">Order a Cake</a>
+        <a href="<?= $baseUrl ?>/custom-cake-inquiry" class="btn btn--secondary btn--lg">Design Custom Cake</a>
       </div>
+
 
       <div class="home-hero__chips" aria-label="Highlights">
         <span>Same-day delivery in Nashik</span>
         <span>Eggless options available</span>
         <span>Customised celebration designs</span>
       </div>
+      */ ?>
     </div>
-
+   <?php /*
     <div class="home-hero__rail" data-animate="fade-in">
       <article class="hero-photo-card hero-photo-card--top">
         <div class="hero-photo-card__media">
           <img src="<?= htmlspecialchars($homeAssetBase . '/hero-frame-1.svg', ENT_QUOTES, 'UTF-8') ?>" alt="Cakeouflage celebration cake" loading="eager" onerror="this.remove()">
         </div>
+        
         <div class="hero-photo-card__body">
           <span class="hero-photo-card__label">Signature Finish</span>
           <strong>Editorial-style cakes for modern celebrations</strong>
@@ -231,6 +234,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
         </div>
       </article>
     </div>
+     */ ?>
   </div>
 
   <div class="container">
@@ -289,7 +293,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 </section>
-
+ <?php /*
 <section class="home-section home-section--story" aria-label="Craft story">
   <div class="container home-story">
     <div class="home-story__intro">
@@ -336,7 +340,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 </section>
-
+*/ ?>
 <section class="home-section home-section--showcase section--tinted" aria-label="Custom cake showcase">
   <div class="container">
     <div class="home-section-heading">
@@ -369,7 +373,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 </section>
-
+ <?php /*
 <section class="home-section home-section--products" aria-label="Bestsellers">
   <div class="container">
     <div class="home-section-heading home-section-heading--split">
@@ -453,7 +457,8 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 </section>
-
+*/ ?>
+ <?php /*
 <section class="home-section home-section--proof" aria-label="Social proof">
   <div class="container home-proof">
     <div class="home-proof__stats">
@@ -474,6 +479,8 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
         </article>
       </div>
     </div>
+    </section>
+
 
     <div class="home-proof__quotes">
       <?php foreach ($homeTestimonials as $quote): ?>
@@ -490,8 +497,95 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
       <?php endforeach; ?>
     </div>
   </div>
-</section>
+*/ ?>
+<section style="padding:80px 20px; background:#F8D8DE;">
 
+  <div style="max-width:1100px; margin:auto; text-align:center;">
+
+    <!-- Heading -->
+    <h2 style="
+      color:#80001F;
+      font-size:32px;
+      margin-bottom:10px;
+      font-weight:600;
+    ">
+      Sweet Words from Our Customers
+    </h2>
+
+    <p style="color:#80001F; opacity:0.7; margin-bottom:50px;">
+      Every cake tells a story — here’s what our clients say 💕
+    </p>
+
+    <!-- Grid -->
+    <div style="
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
+      gap:25px;
+    ">
+
+      <?php foreach ($homeTestimonials as $quote): ?>
+
+        <div style="
+          background:#F1F1F1;
+          border-radius:20px;
+          padding:25px;
+          text-align:left;
+          transition:0.3s;
+          box-shadow:0 8px 20px rgba(128,0,31,0.08);
+        "
+        onmouseover="this.style.transform='translateY(-6px)'"
+        onmouseout="this.style.transform='translateY(0)'"
+        >
+
+          <!-- Quote -->
+          <p style="
+            color:#333;
+            font-size:15px;
+            line-height:1.6;
+            margin-bottom:20px;
+          ">
+            “<?= htmlspecialchars((string)$quote['text'], ENT_QUOTES, 'UTF-8') ?>”
+          </p>
+
+          <!-- Author -->
+          <div style="display:flex; align-items:center; gap:12px;">
+
+            <div style="
+              width:45px;
+              height:45px;
+              border-radius:50%;
+              background:#80001F;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              color:#fff;
+              font-weight:bold;
+              font-size:16px;
+            ">
+              <?= htmlspecialchars(strtoupper(substr((string)($quote['initial'] ?? $quote['name'] ?? 'C'), 0, 1)), ENT_QUOTES, 'UTF-8') ?>
+            </div>
+
+            <div>
+              <strong style="color:#80001F;">
+                <?= htmlspecialchars((string)($quote['name'] ?? 'Cakeouflage customer'), ENT_QUOTES, 'UTF-8') ?>
+              </strong>
+              <br>
+              <small style="color:#555;">
+                <?= htmlspecialchars((string)($quote['role'] ?? 'Customer'), ENT_QUOTES, 'UTF-8') ?>
+              </small>
+            </div>
+
+          </div>
+
+        </div>
+
+      <?php endforeach; ?>
+
+    </div>
+
+  </div>
+
+</section>
 <section class="home-section home-section--cta" aria-label="Closing call to action">
   <div class="container">
     <div class="home-cta">

@@ -6,7 +6,7 @@
         <h1 class="page-inner-title">Checkout</h1>
         <p class="page-inner-desc">You're almost there! Choose delivery or pickup, confirm your slot, and place your order.</p>
       </div>
-      <a href="/cart" class="btn btn--outline">Back to Cart</a>
+      <a href="/Cakeouflage-E-commerce/cart" class="btn btn--outline">Back to Cart</a>
     </div>
 
     <div class="checkout-layout">
@@ -38,7 +38,9 @@
           <h2 class="checkout-section__title">Fulfilment Method</h2>
           <div class="fulfilment-options" role="group" aria-label="Select fulfilment method">
             <label class="fulfilment-option">
-              <input type="radio" name="fulfilment_mode" id="fulfilmentMode" value="delivery" checked>
+              <input type="radio" name="fulfilment_mode" value="delivery" checked>
+<input type="radio" name="fulfilment_mode" value="pickup">
+<input type="radio" name="fulfilment_mode" value="custom_delivery">
               <span class="fulfilment-option__label">
                 <span class="fulfilment-option__icon">🚚</span>
                 <span>

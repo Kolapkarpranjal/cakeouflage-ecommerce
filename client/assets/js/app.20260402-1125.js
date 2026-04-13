@@ -84,14 +84,14 @@ document.addEventListener("DOMContentLoaded", () => {
           const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
           return `
             <article class="product-card">
-              <a class="product-card__image-wrap" href="/product/${item.slug}">
+              <a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/${item.slug}">
                 <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
               </a>
               <h3>${item.name}</h3>
               <p class="text-muted">${item.category_name} | ${item.dietary_tag}</p>
               <p>Starting from ${utils.formatInr(item.starting_price)}</p>
               <div class="product-card__actions">
-                <a class="btn btn--secondary" href="/product/${item.slug}">View Product</a>
+                <a class="btn btn--secondary" href="/Cakeouflage-E-commerce/product/${item.slug}">View Product</a>
                 <button class="btn btn--primary" type="button" data-add-product="${item.id}" data-add-variant="${item.default_variant_id || ""}">Add</button>
               </div>
             </article>
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
       relatedEl.innerHTML = related
         .map((item) => {
           const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
-          return `<article class="product-card"><a class="product-card__image-wrap" href="/product/${item.slug}"><img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" /></a><h3>${item.name}</h3><p>${utils.formatInr(item.starting_price)}</p><a class="btn btn--secondary" href="/product/${item.slug}">View</a></article>`;
+          return `<article class="product-card"><a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/${item.slug}"><img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" /></a><h3>${item.name}</h3><p>${utils.formatInr(item.starting_price)}</p><a class="btn btn--secondary" href="/Cakeouflage-E-commerce/product/${item.slug}">View</a></article>`;
         })
         .join("");
 
@@ -349,14 +349,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
         return `
         <article class="product-card">
-          <a class="product-card__image-wrap" href="/product/${item.slug}">
+          <a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/${item.slug}">
             <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
           </a>
           <h3>${item.name}</h3>
           <p class="text-muted">${item.short_description || ""}</p>
           <p>${utils.formatInr(item.starting_price || 0)}</p>
           <div class="product-card__actions">
-            <a class="btn btn--secondary" href="/product/${item.slug}">View</a>
+            <a class="btn btn--secondary" href="/Cakeouflage-E-commerce/product/${item.slug}">View</a>
             <button class="btn btn--ghost" type="button" data-remove-wishlist="${item.product_id}">Remove</button>
           </div>
         </article>
@@ -706,14 +706,14 @@ document.addEventListener("DOMContentLoaded", () => {
             const imageUrl = utils.safeImage(item.image || item.featured_image || "", utils.productPlaceholder);
             return `
             <article class="product-card">
-              <a class="product-card__image-wrap" href="/product/${item.slug}">
+              <a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/${item.slug}">
                 <img class="product-card__image" src="${imageUrl}" alt="${item.name}" loading="lazy" width="400" height="400" onerror="this.onerror=null;this.src='${utils.productPlaceholder}'" />
               </a>
               <h3>${item.name}</h3>
               <p class="text-muted">${item.short_description || ""}</p>
               <p>${utils.formatInr(item.starting_price || 0)}</p>
               <div class="product-card__actions">
-                <a class="btn btn--secondary" href="/product/${item.slug}">View</a>
+                <a class="btn btn--secondary" href="/Cakeouflage-E-commerce/product/${item.slug}">View</a>
                 <button class="btn btn--primary" type="button" data-cart-from-wishlist="${item.product_id}">Add to Cart</button>
                 <button class="btn btn--ghost" type="button" data-remove-wishlist="${item.product_id}">Remove</button>
               </div>
@@ -1306,7 +1306,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   void renderShop();
-  void renderProduct();
+  // void renderProduct();
   void initCheckout();
   void initAccount();
   void initOrdersPage();

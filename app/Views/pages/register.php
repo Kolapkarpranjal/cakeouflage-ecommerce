@@ -47,7 +47,7 @@
         <p id="registerStatus" class="form-feedback" aria-live="polite"></p>
       </form>
 
-      <p class="auth-card__footer-link">Already have an account? <a href="/login" class="link">Sign In →</a></p>
+      <p class="auth-card__footer-link">Already have an account?    <a href="/Cakeouflage-E-commerce/login" class="link">Sign In →</a></p>
     </div>
   </div>
 </main>

@@ -12,7 +12,15 @@
  */
 $totalPages  = (isset($totalProducts, $perPage) && $perPage > 0) ? (int)ceil($totalProducts / $perPage) : 1;
 $activeSort  = htmlspecialchars($_GET['sort'] ?? '', ENT_QUOTES, 'UTF-8');
-$activeDiets = array_filter(array_map('trim', explode(',', $_GET['dietary'] ?? '')));
+$activeDiets = [];
+
+if (!empty($_GET['dietary'])) {
+    $activeDiets = is_array($_GET['dietary'])
+        ? $_GET['dietary']
+        : explode(',', $_GET['dietary']);
+
+    $activeDiets = array_map('trim', $activeDiets);
+}
 $maxPrice    = htmlspecialchars($_GET['max_price'] ?? '', ENT_QUOTES, 'UTF-8');
 $baseUrl     = '/category/' . htmlspecialchars($category['slug'] ?? 'category', ENT_QUOTES, 'UTF-8');
 $hasBanner   = !empty($category['banner_image']);
@@ -20,10 +28,9 @@ $hasBanner   = !empty($category['banner_image']);
 <main data-page="category">
 
   <!-- ── Hero ── -->
-  <section class="cat-hero<?= $hasBanner ? ' cat-hero--with-image' : '' ?>"
-           <?php if ($hasBanner): ?>
-           style="background-image:url('<?= htmlspecialchars($category['banner_image'], ENT_QUOTES, 'UTF-8') ?>')"
-           <?php endif; ?>>
+<section class="cat-hero cat-hero--with-image">
+  
+  <div class="cat-hero__doodles"></div>
     <div class="container">
       <!-- Breadcrumb -->
       <?php if (!empty($breadcrumbs)): ?>
@@ -56,7 +63,7 @@ $hasBanner   = !empty($category['banner_image']);
 
   <div class="container">
 
-    <!-- ── Subcategory Strip ── -->
+    <!-- ── Subcategory Strip 
     <?php if (!empty($children)): ?>
     <section class="subcat-section">
       <h2 class="subcat-section__title">Shop by Style</h2>
@@ -73,6 +80,7 @@ $hasBanner   = !empty($category['banner_image']);
         <?php endforeach; ?>
       </div>
     </section>
+    ── -->
     <?php endif; ?>
 
     <!-- ── Toolbar ── -->
@@ -152,8 +160,8 @@ $hasBanner   = !empty($category['banner_image']);
         </div>
         <?php else: ?>
         <?php foreach ($products as $p):
-          $rawThumb  = !empty($p['thumb']) ? (string)$p['thumb'] : (string)($p['featured_image'] ?? '');
-          $thumb     = product_image_url($rawThumb, (string)($p['category_slug'] ?? $category['slug'] ?? ''));
+         $rawThumb  = !empty($p['featured_image']) ? $p['featured_image'] : '/client/assets/images/hamper1.jpg';
+        $thumb     = '/Cakeouflage-E-commerce' . $rawThumb;
           $name      = htmlspecialchars($p['name'],  ENT_QUOTES, 'UTF-8');
           $pSlug     = htmlspecialchars($p['slug'],  ENT_QUOTES, 'UTF-8');
           $minPrice  = number_format((float)($p['min_price'] ?? $p['starting_price'] ?? 0));
@@ -162,7 +170,7 @@ $hasBanner   = !empty($category['banner_image']);
           $isFeatured= !empty($p['is_featured']);
         ?>
         <article class="product-card" data-id="<?= (int)$p['id'] ?>">
-          <a class="product-card__image-wrap" href="/product/<?= $pSlug ?>" tabindex="-1" aria-hidden="true">
+          <a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>" tabindex="-1" aria-hidden="true">
               <img class="product-card__image"
                 src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
                 onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($p['category_slug'] ?? $category['slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
@@ -179,13 +187,15 @@ $hasBanner   = !empty($category['banner_image']);
             <?php endif; ?>
           </a>
           <div class="product-card__body">
-            <h3 class="product-card__name">
-              <a href="/product/<?= $pSlug ?>"><?= $name ?></a>
-            </h3>
+      <h3 class="product-card__name">
+  <a href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>">
+    <?= $name ?>
+  </a>
+</h3>
             <p class="product-card__short-desc"><?= htmlspecialchars($p['short_description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <div class="product-card__footer">
               <span class="product-card__price">From ₹<?= $minPrice ?></span>
-              <a class="btn btn--primary btn--sm" href="/product/<?= $pSlug ?>">View Details</a>
+           <a class="btn btn--primary btn--sm" href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>">View Details</a>
             </div>
           </div>
         </article>

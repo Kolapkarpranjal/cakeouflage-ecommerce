@@ -30,7 +30,7 @@
         <p id="loginStatus" class="form-feedback" aria-live="polite"></p>
       </form>
 
-      <p class="auth-card__footer-link">Don't have an account? <a href="/register" class="link">Create one →</a></p>
+      <p class="auth-card__footer-link">Don't have an account? <a href="/Cakeouflage-E-commerce/register" class="link">Create one →</a></p>
     </div>
   </div>
 </main>

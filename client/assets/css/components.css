@@ -1184,29 +1184,59 @@
    CATEGORY PAGE
    ────────────────────────────────────────────────────────────── */
 .cat-hero {
-  background: var(--gradient-hero, linear-gradient(135deg, #fceef0 0%, #fff5f7 100%));
+  position: relative;
   border-radius: var(--radius-xl);
   padding: var(--space-10) var(--space-7);
   margin-bottom: var(--space-7);
   overflow: hidden;
-  position: relative;
+
+  background: linear-gradient(135deg, #fceef0 0%, #fff5f7 100%);
 }
 .cat-hero--with-image {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
-.cat-hero--with-image::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(42, 0, 15, 0.45);
-  border-radius: inherit;
-}
+
 .cat-hero__content {
   position: relative;
   z-index: 1;
   max-width: 560px;
+}
+.cat-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(128, 0, 31, 0.65) 0%,
+    rgba(128, 0, 31, 0.35) 40%,
+    rgba(128, 0, 31, 0.1) 100%
+  );
+  z-index: 0;
+}
+
+@keyframes doodleMove {
+  from { background-position: 0 0; }
+  to { background-position: 200px 200px; }
+}
+
+.cat-hero__doodles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  background-image: url('/Cakeouflage-E-commerce/client/assets/images/doodle.png');
+  background-repeat: repeat;
+  background-size: 120px;
+
+  opacity: 0.05;
+
+  animation: doodleMove 40s linear infinite; /* 🔥 THIS WAS MISSING */
+}
+@keyframes doodleMove {
+  from { background-position: 0 0; }
+  to { background-position: 200px 200px; }
 }
 .cat-hero__icon {
   font-size: 2.5rem;
@@ -1214,12 +1244,15 @@
   margin-bottom: var(--space-3);
 }
 .cat-hero__title {
-  font-family: var(--font-accent);
-  font-size: clamp(1.8rem, 4vw, 2.75rem);
-  font-weight: var(--weight-bold);
-  color: var(--color-burgundy);
-  margin: 0 0 var(--space-3);
-  line-height: 1.15;
+  color: #7a1f2b; /* deep burgundy */
+}
+
+.cat-hero__desc {
+  color: #8c3a4a;
+}
+
+.cat-hero__meta {
+  color: #a05a6a;
 }
 .cat-hero--with-image .cat-hero__title { color: #fff; }
 .cat-hero__desc {
@@ -1235,7 +1268,28 @@
   color: var(--color-muted-light);
 }
 .cat-hero--with-image .cat-hero__meta { color: rgba(255,255,255,0.7); }
+/* ✨ DOODLE LAYER (SAFE ADDITION) */
+.cat-hero__doodles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 
+  background-image: url('/Cakeouflage-E-commerce/client/assets/images/doodle.png');
+  background-repeat: repeat;
+  background-size: 120px;
+
+  opacity: 0.05; /* 🔥 VERY IMPORTANT */
+}
+
+/* ensure text stays above */
+.cat-hero__content {
+  position: relative;
+  z-index: 1;
+}
+/* optional: soften image */
+.cat-hero--with-image {
+  background-blend-mode: lighten;
+}
 /* Subcategory grid */
 .subcat-section { margin-bottom: var(--space-8); }
 .subcat-section__title {
