@@ -44,7 +44,7 @@
               </div>
               <div>
                 <h3 class="contact-card__title">Call or WhatsApp</h3>
-                <a href="tel:+919999999999" class="contact-card__link">+91 99999 99999</a>
+                <a href="tel:+919999999999" class="contact-card__link">++91 9870471017</a>
               </div>
             </article>
 

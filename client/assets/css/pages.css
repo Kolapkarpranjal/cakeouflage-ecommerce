@@ -896,6 +896,7 @@
   border-radius: var(--radius-2xl);
   position: relative;
   overflow: hidden;
+  
 }
 .about-story .container {
   max-width: 100% !important;
@@ -969,6 +970,8 @@
 .about-story__copy h2,
 .about-story__copy .section-label {
   font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+    margin-top: 30px;   /* 🔥 THIS IS YOUR FIX */
+  margin-bottom: 10px;
 }
 .about-story__copy h2 { font-size: clamp(2rem, 4vw, 2.8rem); }
 .about-story__doodles { position: absolute; inset: 0; z-index: 0; pointer-events: none; }

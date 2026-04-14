@@ -47,16 +47,23 @@ final class ProductImageService
         return self::GLOBAL_PLACEHOLDER;
     }
 
-   public static function resolve(?string $path, ?string $categorySlug = null): string
+public static function resolve(?string $path, ?string $categorySlug = null): string
 {
-    
     $candidate = trim((string)$path);
 
     if ($candidate !== '') {
+
+        // external URL
         if (self::isExternalUrl($candidate)) {
             return $candidate;
         }
 
+        // already contains project folder → don't duplicate
+        if (str_starts_with($candidate, '/Cakeouflage-E-commerce')) {
+            return self::normalizeWebPath($candidate);
+        }
+
+        // normal case → add base path
         return '/Cakeouflage-E-commerce' . self::normalizeWebPath($candidate);
     }
 

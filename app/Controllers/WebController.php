@@ -155,8 +155,12 @@ final class WebController
         $children = CategoryService::getChildren((int)$cat['id']);
 
         // Collect all descendant product IDs (self + children + grandchildren)
-        $descIds = [(int)$cat['id']];
-       
+      $descIds = [(int)$cat['id']];
+
+// include children also
+foreach ($children as $child) {
+    $descIds[] = (int)$child['id'];
+}
         if (empty($descIds)) {
             $products = [];
             $totalProducts = 0;
@@ -169,7 +173,6 @@ if (!empty($_GET['dietary'])) {
 
     $allowed = ['vegan', 'eggless', 'sugar_free', 'gluten_free'];
 
-    // 👉 handle BOTH cases (string + array)
     $tags = is_array($_GET['dietary'])
         ? $_GET['dietary']
         : explode(',', $_GET['dietary']);
@@ -178,11 +181,9 @@ if (!empty($_GET['dietary'])) {
     $tags = array_intersect($tags, $allowed);
 
     if ($tags) {
-        $cols = implode(' AND ', array_map(function ($t) {
-          return "p.dietary_tag = '{$t}'";
-        }, $tags));
-
-        $filterSql .= " AND ($cols)";
+        $placeholders = implode(',', array_fill(0, count($tags), '?'));
+        $filterSql .= " AND p.dietary_tag IN ($placeholders)";
+        $filterArgs = array_merge($filterArgs, $tags);
     }
 }
 
@@ -197,8 +198,8 @@ if (!empty($_GET['dietary'])) {
             // Sort
             $sortMap = [
                 'newest'    => 'p.created_at DESC',
-                'price_asc' => 'min_price ASC',
-                'price_desc'=> 'min_price DESC',
+              'price_asc' => 'MIN(pv.price) ASC',
+              'price_desc'=> 'MIN(pv.price) DESC',
                 'popular'   => 'p.id DESC',
             ];
             $sort    = $sortMap[$_GET['sort'] ?? ''] ?? 'p.id DESC';
@@ -214,7 +215,15 @@ if (!empty($_GET['dietary'])) {
                                     AND p.availability_status != 'draft'
                 $filterSql
             ";
-            $args = array_merge($descIds, $filterArgs);
+            $args = [];
+
+foreach ($descIds as $id) {
+    $args[] = (int)$id;
+}
+
+foreach ($filterArgs as $arg) {
+    $args[] = $arg;
+}
             $totalProducts = (int)$db->fetchScalar($countSql, $args);
 
             // Paginate
@@ -226,7 +235,17 @@ if (!empty($_GET['dietary'])) {
                 SELECT p.*,
                        MIN(pv.price)  AS min_price,
                        MAX(pv.price)  AS max_price,
-                       (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
+                       (SELECT 
+    CASE 
+        WHEN pi.image_url LIKE '/assets/%' 
+        THEN REPLACE(pi.image_url, '/assets/images/products/', '/uploads/products/')
+        ELSE pi.image_url
+    END
+ FROM product_images pi 
+ WHERE pi.product_id = p.id 
+ ORDER BY pi.sort_order 
+ LIMIT 1
+) AS thumb
                 FROM products p
                 LEFT JOIN product_variants pv ON pv.product_id = p.id
                 LEFT JOIN (SELECT product_id, MIN(price) AS price
@@ -283,7 +302,7 @@ if (!empty($_GET['dietary'])) {
                    gp.name   AS grandparent_category_name,
                    gp.slug   AS grandparent_category_slug
             FROM products p
-            LEFT JOIN categories c   ON c.id = p.collection_category_id
+          LEFT JOIN categories c ON c.id = p.subcategory_id
             LEFT JOIN categories pc  ON pc.id = c.parent_id
             LEFT JOIN categories gp  ON gp.id = pc.parent_id
                         WHERE p.slug = ?
@@ -316,26 +335,26 @@ if (!empty($_GET['dietary'])) {
         if ($product['parent_category_slug']) {
             $breadcrumbs[] = ['label' => $product['parent_category_name'], 'url' => CategoryService::categoryUrl($product['parent_category_slug'])];
         }
-        if ($product['category_slug']) {
+      if (!empty($product['category_slug'])) {
             $breadcrumbs[] = ['label' => $product['category_name'], 'url' => CategoryService::categoryUrl($product['category_slug'])];
         }
         $breadcrumbs[] = ['label' => $product['name']];
 
         // Related products (same category, excluding self)
-        $related = $db->fetchAll("
-            SELECT p.*,
-                   MIN(pv.price) AS min_price,
-                   (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
-            FROM products p
-            LEFT JOIN product_variants pv ON pv.product_id = p.id
-                        WHERE p.subcategory_id = ?
-                            AND p.id != ?
-                            AND p.deleted_at IS NULL
-                            AND p.availability_status != 'draft'
-            GROUP BY p.id
-            ORDER BY RAND()
-            LIMIT 6
-        ", [(int)$product['collection_category_id'], (int)$product['id']]);
+     $related = $db->fetchAll("
+    SELECT p.*,
+           MIN(pv.price) AS min_price,
+           (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1) AS thumb
+    FROM products p
+    LEFT JOIN product_variants pv ON pv.product_id = p.id
+    WHERE p.subcategory_id = ?
+        AND p.id != ?
+        AND p.deleted_at IS NULL
+        AND p.availability_status != 'draft'
+    GROUP BY p.id
+    ORDER BY RAND()
+    LIMIT 6
+", [(int)$product['subcategory_id'], (int)$product['id']]);
 
         View::render('product', [
             'title'      => ($product['seo_title'] ?: $product['name']) . ' | Cakeouflage',

@@ -1,8 +1,8 @@
 <?php
 $base = '/Cakeouflage-E-commerce';
 $contactPhoneDisplay = (string)$siteConfig['contact']['phone'];
-$contactPhoneHref = preg_replace('/[^0-9+]/', '', $contactPhoneDisplay) ?: '+919999999999';
-$whatsappDigits = preg_replace('/\D+/', '', $contactPhoneDisplay) ?: '919999999999';
+$contactPhoneHref = preg_replace('/[^0-9+]/', '', $contactPhoneDisplay) ?: '+919870471017';
+$whatsappDigits = preg_replace('/\D+/', '', $contactPhoneDisplay) ?: '919870471017';
 if (strlen($whatsappDigits) === 10) {
     $whatsappDigits = '91' . $whatsappDigits;
 }

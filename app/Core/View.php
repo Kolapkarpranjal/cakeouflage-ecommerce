@@ -31,7 +31,7 @@ final class View
                 ['label' => 'FAQ', 'href' => '/faq'],
             ],
             'contact' => [
-                'phone' => Env::get('SUPPORT_PHONE', '+91 99999 99999'),
+                'phone' => Env::get('SUPPORT_PHONE', '++91 9870471017'),
                 'email' => Env::get('SUPPORT_EMAIL', 'hello@cakeouflage.com'),
                 'city' => Env::get('BAKERY_CITY', 'Nashik'),
             ],

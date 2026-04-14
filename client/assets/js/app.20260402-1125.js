@@ -1306,7 +1306,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   void renderShop();
-  // void renderProduct();
+   void renderProduct();
   void initCheckout();
   void initAccount();
   void initOrdersPage();

@@ -45,7 +45,7 @@
       <p>If you have any questions about this Privacy Policy, please contact us:</p>
       <ul>
         <li>Email: <a href="mailto:hello@cakeouflage.com" class="link">hello@cakeouflage.com</a></li>
-        <li>Phone / WhatsApp: +91 99999 99999</li>
+        <li>Phone / WhatsApp: ++91 9870471017</li>
         <li>Address: Nashik, Maharashtra, India</li>
       </ul>
 

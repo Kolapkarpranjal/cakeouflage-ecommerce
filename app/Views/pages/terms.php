@@ -58,7 +58,7 @@
       <p>These terms are governed by the laws of India. Any disputes shall be subject to the jurisdiction of courts in Nashik, Maharashtra.</p>
 
       <h2>9. Contact</h2>
-      <p>For any questions regarding these terms, contact us at <a href="mailto:hello@cakeouflage.com" class="link">hello@cakeouflage.com</a> or WhatsApp us at +91 99999 99999.</p>
+      <p>For any questions regarding these terms, contact us at <a href="mailto:hello@cakeouflage.com" class="link">hello@cakeouflage.com</a> or WhatsApp us at ++91 9870471017.</p>
     </div>
   </div>
 </section>

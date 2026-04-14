@@ -160,7 +160,14 @@ $hasBanner   = !empty($category['banner_image']);
         </div>
         <?php else: ?>
         <?php foreach ($products as $p):
-         $rawThumb  = !empty($p['featured_image']) ? $p['featured_image'] : '/client/assets/images/hamper1.jpg';
+         $rawThumb = !empty($p['featured_image']) 
+    ? $p['featured_image'] 
+    : '/client/assets/images/hamper1.jpg';
+
+// ensure starting slash
+if ($rawThumb && $rawThumb[0] !== '/') {
+    $rawThumb = '/' . $rawThumb;
+}
         $thumb     = '/Cakeouflage-E-commerce' . $rawThumb;
           $name      = htmlspecialchars($p['name'],  ENT_QUOTES, 'UTF-8');
           $pSlug     = htmlspecialchars($p['slug'],  ENT_QUOTES, 'UTF-8');

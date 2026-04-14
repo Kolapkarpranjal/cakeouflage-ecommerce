@@ -14,8 +14,17 @@ $origPrice      = $defaultVariant && !empty($defaultVariant['discount_price']) &
                   ? (float)$defaultVariant['price'] : null;
 $displayPrice   = $defaultVariant && !empty($defaultVariant['discount_price'])
                   ? (float)$defaultVariant['discount_price'] : $defaultPrice;
-$rawMainImage   = !empty($images) ? (string)$images[0]['image_url'] : (string)($product['featured_image'] ?? '');
-$mainImage      = product_image_url($rawMainImage, (string)($product['category_slug'] ?? ''));
+$rawMainImage = '';
+
+if (!empty($images) && !empty($images[0]['image_url'])) {
+    $rawMainImage = $images[0]['image_url'];
+} elseif (!empty($product['featured_image'])) {
+    $rawMainImage = $product['featured_image'];
+}
+
+
+$mainImage = '/Cakeouflage-E-commerce/uploads/products/' . basename($rawMainImage);
+//$mainImage = '/Cakeouflage-E-commerce' . $mainImage;
 $dietary        = $product['dietary_tag'] ?? 'regular';
 $leadHours      = (int)($product['lead_time_hours'] ?? 24);
 $waMsg          = rawurlencode("Hi! I'd like to order: " . $product['name'] . ". Please share availability and pricing.");
@@ -75,18 +84,34 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
 
           <?php if (count($images) > 1): ?>
           <div class="pdp__thumbs" role="listbox" aria-label="Product images">
-            <?php foreach ($images as $idx => $img): ?>
-            <button class="pdp__thumb<?= $idx === 0 ? ' is-active' : '' ?>"
-                    type="button"
-                    role="option"
-                    aria-selected="<?= $idx === 0 ? 'true' : 'false' ?>"
-                      onclick="pdpSetImage(this,'<?= htmlspecialchars(product_image_url((string)$img['image_url'], (string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>')">
-                    <img src="<?= htmlspecialchars(product_image_url((string)$img['image_url'], (string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>"
-                     onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
-                   alt="<?= htmlspecialchars($img['alt_text'] ?? $product['name'], ENT_QUOTES, 'UTF-8') ?>"
-                   width="80" height="80" loading="lazy" />
-            </button>
-            <?php endforeach; ?>
+           <?php foreach ($images as $idx => $img): 
+
+    $imgPath = $img['image_url'] ?? '';
+
+    // 🔥 FIX OLD PATH
+    if (strpos($imgPath, '/assets/') !== false) {
+        $imgPath = str_replace('/assets/images/products/', '/uploads/products/', $imgPath);
+    }
+
+    // 🔥 ENSURE UPLOAD PATH
+    if ($imgPath && strpos($imgPath, '/uploads/') === false) {
+        $imgPath = '/uploads/products/' . basename($imgPath);
+    }
+
+   $finalImg = '/Cakeouflage-E-commerce/uploads/products/' . basename($img['image_url']);
+    //$finalImg = '/Cakeouflage-E-commerce' . $finalImg;
+
+?>
+<button class="pdp__thumb<?= $idx === 0 ? ' is-active' : '' ?>"
+        type="button"
+        onclick="pdpSetImage(this,'<?= htmlspecialchars($finalImg, ENT_QUOTES, 'UTF-8') ?>')">
+
+    <img src="<?= htmlspecialchars($finalImg, ENT_QUOTES, 'UTF-8') ?>"
+         onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($product['category_slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
+         alt="<?= htmlspecialchars($img['alt_text'] ?? $product['name'], ENT_QUOTES, 'UTF-8') ?>" />
+
+</button>
+<?php endforeach; ?>
           </div>
           <?php endif; ?>
 
@@ -279,7 +304,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
       </div>
       <div class="product-grid product-grid--<?= min(count($related), 4) ?>">
         <?php foreach ($related as $rp):
-          $rThumb = product_image_url((string)($rp['thumb'] ?? $rp['featured_image'] ?? ''), (string)($product['category_slug'] ?? ''));
+        $rThumb = '/Cakeouflage-E-commerce/uploads/products/' . basename($rp['thumb'] ?? $rp['featured_image'] ?? '');
           $rPrice = number_format((float)($rp['min_price'] ?? $rp['starting_price'] ?? 0));
         ?>
         <article class="product-card">
