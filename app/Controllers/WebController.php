@@ -127,6 +127,14 @@ final class WebController
 
     public function category(string $slug): void
     {
+        // FIX: handle slug-id format
+// slug-id support
+$categoryId = null;
+
+if (preg_match('/^(.*)-(\d+)$/', $slug, $matches)) {
+    $slug = $matches[1];
+    $categoryId = (int)$matches[2];
+}
         try {
             $db = Database::getInstance();
         } catch (\Throwable $e) {
@@ -143,7 +151,26 @@ final class WebController
             ]);
             return;
         }
-        $cat = CategoryService::getBySlug($slug);
+        //$cat = CategoryService::getBySlug($slug);
+           // FIX: clean slug and fetch directly from DB
+$slug = trim(strtolower($slug));
+
+if ($categoryId) {
+
+    $cat = $db->fetchOne("
+        SELECT * FROM categories
+        WHERE id = ?
+        LIMIT 1
+    ", [$categoryId]);
+
+} else {
+
+    $cat = $db->fetchOne("
+        SELECT * FROM categories
+        WHERE slug = ?
+        LIMIT 1
+    ", [$slug]);
+}
 
         if (!$cat) {
             http_response_code(404);
@@ -215,15 +242,8 @@ if (!empty($_GET['dietary'])) {
                                     AND p.availability_status != 'draft'
                 $filterSql
             ";
-            $args = [];
+$args = array_merge($descIds, $filterArgs);
 
-foreach ($descIds as $id) {
-    $args[] = (int)$id;
-}
-
-foreach ($filterArgs as $arg) {
-    $args[] = $arg;
-}
             $totalProducts = (int)$db->fetchScalar($countSql, $args);
 
             // Paginate
@@ -258,7 +278,10 @@ foreach ($filterArgs as $arg) {
                 ORDER BY $sort
                 LIMIT $perPage OFFSET $offset
             ";
-            $products = $db->fetchAll($productSql, $args);
+          $productArgs = array_merge($args);
+
+$products = $db->fetchAll($productSql, $productArgs);
+
         }
 
         $breadcrumbs = CategoryService::getBreadcrumb($slug);

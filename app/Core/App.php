@@ -23,6 +23,7 @@ final class App
 
         $this->routes = [
             ['method' => 'GET', 'path' => '/', 'handler' => [$web, 'home']],
+            
             ['method' => 'GET', 'path' => '/shop', 'handler' => [$web, 'shop']],
             ['method' => 'GET', 'path' => '/course', 'handler' => [$web, 'course']],
             ['method' => 'GET', 'path' => '/events', 'handler' => [$web, 'events']],
@@ -83,6 +84,8 @@ final class App
             ['method' => 'GET', 'path' => '/admin/automation', 'handler' => [$web, 'adminAutomation']],
             ['method' => 'GET', 'path' => '/admin/birthdays', 'handler' => [$web, 'adminBirthdays']],
             ['method' => 'GET', 'path' => '/api/health', 'handler' => [$api, 'health']],
+            ['method' => 'GET', 'path' => '/api/banners', 'handler' => [$api, 'banners']],
+            
             ['method' => 'GET', 'path' => '/api/catalog/categories', 'handler' => [$api, 'categories']],
             ['method' => 'GET', 'path' => '/api/catalog/products', 'handler' => [$api, 'products']],
             ['method' => 'GET', 'path' => '/api/catalog/products/:slug', 'handler' => [$api, 'product']],
@@ -93,6 +96,8 @@ final class App
             ['method' => 'GET', 'path' => '/api/catalog/events/:slug', 'handler' => [$api, 'eventDetail']],
             ['method' => 'POST', 'path' => '/api/auth/register', 'handler' => [$api, 'authRegister']],
             ['method' => 'POST', 'path' => '/api/auth/login', 'handler' => [$api, 'authLogin']],
+            ['method' => 'POST', 'path' => '/api/send-otp', 'handler' => [$api, 'sendOtp']],
+            ['method' => 'POST', 'path' => '/api/verify-otp', 'handler' => [$api, 'verifyOtp']],
             ['method' => 'POST', 'path' => '/api/auth/forgot-password', 'handler' => [$api, 'authForgotPassword']],
             ['method' => 'POST', 'path' => '/api/auth/reset-password', 'handler' => [$api, 'authResetPassword']],
             ['method' => 'GET', 'path' => '/api/auth/me', 'handler' => [$api, 'authMe']],
@@ -155,11 +160,12 @@ final class App
             ['method' => 'GET', 'path' => '/api/admin/orders/:id', 'handler' => [$adminApi, 'ordersDetail']],
             ['method' => 'PATCH', 'path' => '/api/admin/orders/:id/status', 'handler' => [$adminApi, 'ordersUpdateStatus']],
             ['method' => 'GET', 'path' => '/api/admin/import/template', 'handler' => [$adminApi, 'bulkTemplate']],
+            ['method' => 'GET', 'path' => '/api/admin/import/products/export', 'handler' => [$adminApi, 'productsExportCsv']],
             ['method' => 'POST', 'path' => '/api/admin/import/products', 'handler' => [$adminApi, 'bulkImportProducts']],
             ['method' => 'GET', 'path' => '/api/admin/import/logs', 'handler' => [$adminApi, 'bulkImportLogs']],
             ['method' => 'GET', 'path' => '/api/admin/import/logs/:file/failed-rows', 'handler' => [$adminApi, 'bulkImportFailedRowsCsv']],
             ['method' => 'GET', 'path' => '/api/admin/media', 'handler' => [$adminApi, 'mediaList']],
-            ['method' => 'POST', 'path' => '/api/admin/media/upload', 'handler' => [$adminApi, 'mediaUpload']],
+            ['method' => 'POST', 'path' => '/api/admin/media/upload', 'handler' => [$api, 'mediaUpload']],
             ['method' => 'POST', 'path' => '/api/admin/media/delete', 'handler' => [$adminApi, 'mediaDelete']],
             ['method' => 'POST', 'path' => '/api/admin/products/:id/media/attach', 'handler' => [$adminApi, 'productMediaAttach']],
             ['method' => 'GET', 'path' => '/api/admin/products/:id/media', 'handler' => [$adminApi, 'productMediaList']],

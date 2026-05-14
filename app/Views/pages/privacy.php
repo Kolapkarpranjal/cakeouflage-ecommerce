@@ -41,13 +41,34 @@
       <h2>6. Your Rights</h2>
       <p>You have the right to access, update, or delete your account information at any time from your account dashboard. To request permanent deletion of your data, contact us at the details below.</p>
 
-      <h2>7. Contact</h2>
-      <p>If you have any questions about this Privacy Policy, please contact us:</p>
+      <h2>7. Freshly Handcrafted Orders</h2>
+      <p>Each of our creations is freshly handcrafted to order using the finest seasonal ingredients and premium produce. Prices mentioned reflect our standard offerings.</p>
+
+      <h2>8. Pickup &amp; Delivery Information</h2>
       <ul>
-        <li>Email: <a href="mailto:hello@cakeouflage.com" class="link">hello@cakeouflage.com</a></li>
-        <li>Phone / WhatsApp: ++91 9870471017</li>
+        <li><strong>Pickups:</strong> 11 AM - 6 PM.</li>
+        <li><strong>Deliveries:</strong> Arranged exclusively through trusted third-party partners such as Uber or Porter.</li>
+        <li>Based on your location and choice of cake, we will gladly recommend the most suitable delivery option.</li>
+        <li>Once an order leaves our kitchen, its safe transit becomes the client&apos;s responsibility.</li>
+      </ul>
+
+      <h2>9. Order &amp; Payment Policy</h2>
+      <ul>
+        <li>Orders are confirmed only upon receipt of an advance payment.</li>
+        <li>The remaining 50% balance must be cleared before pickup, on pickup, or prior to dispatch from our kitchen.</li>
+        <li>We encourage placing orders 2-3 days in advance to ensure every dessert is prepared with the freshness and care it deserves.</li>
+        <li>For customisations, add-ons, or bulk enquiries, please contact us directly on WhatsApp.</li>
+      </ul>
+
+      <h2>10. Contact</h2>
+      <p>If you have any questions about this Privacy Policy, or would like to place an order, please contact us:</p>
+      <ul>
+        <li>Email: <a href="mailto:cakeouflage@gmail.com" class="link">cakeouflage@gmail.com</a></li>
+        <li>Phone / WhatsApp: +91 96735 65935</li>
         <li>Address: Nashik, Maharashtra, India</li>
       </ul>
+
+      <p>To place an order quickly, WhatsApp us on <strong>+91 96735 65935</strong>. Thank you for choosing Cakeouflage.</p>
 
       <p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated date.</p>
     </div>

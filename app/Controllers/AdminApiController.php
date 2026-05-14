@@ -1691,6 +1691,66 @@ final class AdminApiController
         }
     }
 
+    public function productsExportCsv(): void
+    {
+        if ($this->requireAdminId() === null) {
+            return;
+        }
+
+        $pdo = self::db();
+        if (!$pdo) {
+            return;
+        }
+
+        $sql = 'SELECT
+                    COALESCE(collection.name, \'\') AS category,
+                    COALESCE(subcategory.name, \'\') AS subcategory,
+                    p.name AS product_name,
+                    COALESCE(
+                        GROUP_CONCAT(
+                            CONCAT(COALESCE(NULLIF(pv.variant_label, \"\"), pv.weight_or_size), \":\", FORMAT(pv.price, 2))
+                            ORDER BY pv.is_default DESC, pv.id ASC
+                            SEPARATOR \" | \"
+                        ),
+                        \'\'
+                    ) AS variants
+                FROM products p
+                LEFT JOIN categories collection ON collection.id = p.collection_category_id
+                LEFT JOIN categories subcategory ON subcategory.id = p.subcategory_id
+                LEFT JOIN product_variants pv ON pv.product_id = p.id AND pv.is_active = 1
+                WHERE p.deleted_at IS NULL
+                GROUP BY p.id, collection.name, subcategory.name, p.name
+                ORDER BY p.created_at DESC
+                LIMIT 10000';
+
+        $stmt = $pdo->query($sql);
+        if ($stmt === false) {
+            Response::json(['success' => false, 'message' => 'Unable to generate products CSV'], 500);
+            return;
+        }
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="cakeouflage-products-export-' . date('Ymd-His') . '.csv"');
+
+        $out = fopen('php://output', 'wb');
+        if ($out === false) {
+            return;
+        }
+
+        fputcsv($out, ['Category', 'Subcategory', 'Product Name', 'Variants']);
+
+        while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
+            fputcsv($out, [
+                (string)($row['category'] ?? ''),
+                (string)($row['subcategory'] ?? ''),
+                (string)($row['product_name'] ?? ''),
+                (string)($row['variants'] ?? ''),
+            ]);
+        }
+
+        fclose($out);
+    }
+
     public function bulkImportProducts(): void
     {
         $adminId = $this->requireAdminId();
@@ -1716,6 +1776,14 @@ final class AdminApiController
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if ($extension !== 'csv') {
             Response::json(['success' => false, 'message' => 'Only CSV uploads are supported'], 422);
+            return;
+        }
+
+        $backupDirectory = $this->ensureDirectory($this->storagePath('import-backups'));
+        $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($name)) ?: 'upload.csv';
+        $backupPath = $backupDirectory . DIRECTORY_SEPARATOR . date('Ymd-His') . '-' . $safeName;
+        if (!@copy($tmpName, $backupPath)) {
+            Response::json(['success' => false, 'message' => 'Failed to create CSV backup before import'], 500);
             return;
         }
 

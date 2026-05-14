@@ -1,9 +1,31 @@
 <?php
 /* Cakeouflage — About Page */
 ?>
+<?php
 
-<!-- PAGE HERO -->
-<section class="page-hero hero-slider"></section>
+$conn = new mysqli("localhost", "root", "", "cakeouflage");
+
+$result = $conn->query("
+    SELECT image_url 
+    FROM banners 
+    WHERE placement='about_video'
+    AND is_active = 1
+    LIMIT 1
+");
+
+$aboutBanner = $result->fetch_assoc();
+
+$aboutVideo = $aboutBanner['image_url'] ?? '';
+
+?>
+
+<section class="page-hero hero-video">
+
+<video autoplay muted loop playsinline preload="auto" class="hero-video__bg">
+   <source src="/Cakeouflage-E-commerce/public<?php echo $aboutVideo; ?>" type="video/mp4">
+</video>
+
+</section>
 
 
 <!-- BRAND STORY 
@@ -66,89 +88,253 @@
     <div class="about-story__inner about-story--compact">
       <div class="about-story__copy about-story__copy--centered">
         <div class="section-label">About Us</div>
-        <h2 class="section-title">A Passion Project That Became Nashik's Favourite Patisserie</h2>
-        <p>Cakeouflage is an artisanal bakehouse that started in 2017 as a mother-son passion project — with little chef Ansh Mehra still in school and Ritu, a housewife, working side by side.</p>
-        <p>After formal training at the Academy of Pastry and Culinary Arts and hands-on experience at the Oberoi Hotel Group, Ansh returned to Nashik in 2022 with one clear vision: to make Cakeouflage the definitive dessert and celebration cake brand of Nashik.</p>
+        <h2 class="section-title about-story__title">A Passion Project That Became Nashik's Favourite Patisserie</h2>
+        <p>Cakeouflage is an artisanal bakehouse that started in 2014 as a mother-son passion project — with little chef Ansh Mehra still in school and Ritu, a housewife, working side by side.</p>
+        <p>After formal training at the Academy of Pastry and Culinary Arts and hands-on experience at the Oberoi Hotel Group, Ansh returned to Nashik in 2023 with one clear vision: to make Cakeouflage the definitive dessert and celebration cake brand of Nashik.</p>
         <p>Cakeouflage is a premium artisanal cake studio from Nashik, creating custom celebration cakes, premium dessert gifts, and designer bakery experiences.</p>
-        <p>We use handpicked ingredients and craft every order with detailed decorating skill, plus sugar-free, vegan, and gluten-free choices for celebrations of all kinds.</p>
-        <p>From wedding tiered cakes to festive hampers and pop-up dessert bars, our cakes are made to be remembered.</p>
-    <div class="about-story__inner">
- <!-- <div class="about-story__copy about-story__copy--centered">
-            <span class="about-stat__num">2017</span>
-            <span class="about-stat__label">Established</span>
-          </div>
-          <div class="about-stat">
-            <span class="about-stat__num">5000+</span>
-            <span class="about-stat__label">Cakes Delivered</span>
-          </div>
-          <div class="about-stat">
-            <span class="about-stat__num">4.9★</span>
-            <span class="about-stat__label">Average Rating</span>
-          </div>
-        </div>
       </div>
     </div>
-  </div> 
--->
+  </div>
 </section>
-<!-- VALUES WHY CHOOSE US-->
-<section class="section section--tinted" aria-label="Our values">
+
+<script>
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  var section = document.querySelector('.about-story');
+  if (!section) {
+    return;
+  }
+
+  var doodles = section.querySelectorAll('.about-story__doodle');
+  if (!doodles.length) {
+    return;
+  }
+  var doodleLayer = section.querySelector('.about-story__doodles');
+  if (!doodleLayer) {
+    return;
+  }
+
+  var targetX = 0;
+  var targetY = 0;
+  var currentX = 0;
+  var currentY = 0;
+  var ticking = false;
+
+  function animateParallax() {
+    currentX += (targetX - currentX) * 0.08;
+    currentY += (targetY - currentY) * 0.08;
+
+    doodleLayer.style.transform = 'translate3d(' + currentX.toFixed(2) + 'px, ' + currentY.toFixed(2) + 'px, 0)';
+
+    if (Math.abs(targetX - currentX) > 0.1 || Math.abs(targetY - currentY) > 0.1) {
+      requestAnimationFrame(animateParallax);
+    } else {
+      ticking = false;
+    }
+  }
+
+  function scheduleParallax() {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(animateParallax);
+    }
+  }
+
+  section.addEventListener('mousemove', function (event) {
+    var rect = section.getBoundingClientRect();
+    var relX = (event.clientX - rect.left) / rect.width - 0.5;
+    var relY = (event.clientY - rect.top) / rect.height - 0.5;
+    targetX = relX * 14;
+    targetY = relY * 10;
+    scheduleParallax();
+  });
+
+  section.addEventListener('mouseleave', function () {
+    targetX = 0;
+    targetY = 0;
+    scheduleParallax();
+  });
+
+  window.addEventListener('scroll', function () {
+    var rect = section.getBoundingClientRect();
+    var viewportCenter = window.innerHeight * 0.5;
+    var sectionCenter = rect.top + rect.height * 0.5;
+    var drift = (sectionCenter - viewportCenter) * -0.015;
+    targetY = Math.max(-8, Math.min(8, targetY + drift));
+    scheduleParallax();
+  }, { passive: true });
+}());
+</script>
+
+<!-- VALUES WHY CHOOSE US — PREMIUM RADIAL LAYOUT -->
+<section class="section wcu-section" aria-label="Our values">
   <div class="container">
 
     <div class="section-header section-header--center">
-      <div class="section-label">Why Choose Us</div>
-      <h2 class="section-title luxury-title">Every Cake, A Promise</h2>
-      <p class="section-desc">Our values are baked into everything we make.</p>
+    
+      <h2 class="wcu-heading">
+        Crafted with Passion,<br>
+        <em class="wcu-heading__em">Chosen for You.</em><span class="wcu-heading__heart" aria-hidden="true">♡</span>
+      </h2>
+     
     </div>
 
-    <div class="values-grid">
+    <div class="wcu-layout">
 
-      <div class="value-card">
-        <div class="value-icon">🌾</div>
-        <h3>Premium Ingredients</h3>
-        <p>We source only the finest Belgian chocolate, seasonal fruits, and artisan dairy.</p>
+      <!-- LEFT CARDS -->
+      <div class="wcu-col wcu-col--left">
+
+        <div class="wcu-item">
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11l19-9-9 19-2-8-8-2z"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Handcrafted Excellence</h3>
+              <p>Made fresh from scratch, with love in every detail.</p>
+            </div>
+          </div>
+          <div class="wcu-line"></div>
+        </div>
+
+        <div class="wcu-item">
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4z"/>
+                <rect x="3" y="6" width="18" height="4" rx="1"/>
+                <path d="M5 10v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>
+                <line x1="12" y1="10" x2="12" y2="20"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Premium Ingredients</h3>
+              <p>Only the finest ingredients for rich flavour and quality.</p>
+            </div>
+          </div>
+          <div class="wcu-line"></div>
+        </div>
+
+        <div class="wcu-item">
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Customised Designs</h3>
+              <p>Tailored to your vision, perfect for your moments.</p>
+            </div>
+          </div>
+          <div class="wcu-line"></div>
+        </div>
+
+      </div><!-- /wcu-col--left -->
+
+      <!-- CENTER IMAGE -->
+      <div class="wcu-center">
+        <div class="wcu-center__glow" aria-hidden="true"></div>
+        <div class="wcu-center__ring">
+       <img src="/Cakeouflage-E-commerce/client/assets/images/centerimage.png"
+     alt="Cakeouflage signature celebration cake"
+     class="wcu-center__img"
+     loading="lazy">
+        </div>
       </div>
 
-      <div class="value-card">
-        <div class="value-icon">🎨</div>
-        <h3>Artisanal Craftsmanship</h3>
-        <p>Each cake is hand-decorated with precision and a touch of artistry.</p>
-      </div>
+      <!-- RIGHT CARDS -->
+      <div class="wcu-col wcu-col--right">
 
-      <div class="value-card">
-        <div class="value-icon">✏️</div>
-        <h3>Fully Customisable</h3>
-        <p>Your vision, your cake — completely tailored to your celebration.</p>
-      </div>
+        <div class="wcu-item">
+          <div class="wcu-line"></div>
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Trusted Celebrations</h3>
+              <p>From birthdays to weddings, we're part of your memories.</p>
+            </div>
+          </div>
+        </div>
 
-      <div class="value-card">
-        <div class="value-icon">🥚</div>
-        <h3>Dietary Options</h3>
-        <p>Eggless, vegan, and gluten-free options crafted with the same care.</p>
-      </div>
+        <div class="wcu-item">
+          <div class="wcu-line"></div>
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Aesthetic &amp; Tasty</h3>
+              <p>Stunning designs that taste as amazing as they look.</p>
+            </div>
+          </div>
+        </div>
 
-      <div class="value-card">
-        <div class="value-icon">🎁</div>
-        <h3>Premium Gifting</h3>
-        <p>Elegant dessert boxes and curated hampers for every occasion.</p>
-      </div>
+        <div class="wcu-item">
+          <div class="wcu-line"></div>
+          <div class="wcu-card">
+            <div class="wcu-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#80001F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div class="wcu-card__body">
+              <h3>Personal Experience</h3>
+              <p>We listen, we create, we make it yours.</p>
+            </div>
+          </div>
+        </div>
 
-      <div class="value-card">
-        <div class="value-icon">📚</div>
-        <h3>Cake Workshops</h3>
-        <p>Learn baking with hands-on workshops for all skill levels.</p>
-      </div>
+      </div><!-- /wcu-col--right -->
 
+    </div><!-- /wcu-layout -->
+
+    <div class="wcu-cta">
+      <a href="<?= $baseUrl ?>/custom-cake-inquiry" class="wcu-btn">LET'S CREATE YOUR CAKE &rarr;</a>
     </div>
 
   </div>
 </section>
 
-<!-- ABOUT CHEF -->
+<script>
+(function () {
+  var cards = document.querySelectorAll('.wcu-card');
+  if (!cards.length || !('IntersectionObserver' in window)) {
+    cards.forEach(function (c) { c.classList.add('is-visible'); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  cards.forEach(function (c) { io.observe(c); });
+}());
+</script>
+
+<!-- ABOUT CHEF 
 <section class="section section--white chef-timeline" aria-label="About the chef">
   <div class="container">
 
-    <!-- Intro -->
+   
     <div class="section-header section-header--center">
       <div class="section-label">About the Chef</div>
       <h2 class="section-title luxury-title">Chef Ansh Mehra</h2>
@@ -157,7 +343,6 @@
       </p>
     </div>
 
-    <!-- Timeline -->
     <div class="timeline">
 
       <div class="timeline-item">
@@ -198,13 +383,17 @@
 
   </div>
 </section>
-
+-->
 <!-- WHAT WE OFFER -->
-<section class="section section--pink" aria-label="What we offer">
+<section class="section section--pink offer-section" aria-label="What we offer">
   <div class="container">
-    <div class="section-header section-header--center">
-      <div class="section-label">What We Offer</div>
-      <h2 class="section-title">More Than Just Cakes</h2>
+    <div class="offer-showcase-head">
+      <div class="offer-pill" role="presentation">
+        <span class="offer-pill__text">WHAT WE OFFER?</span>
+        <span class="offer-pill__ornament" aria-hidden="true"></span>
+      </div>
+      <h2 class="section-title offer-title">More Than Just Cakes</h2>
+      <p class="offer-subtitle">Celebration-worthy creations designed to delight every moment.</p>
     </div>
     <div class="offer-grid">
       <a href="/shop?category=birthday-cakes" class="offer-card">
@@ -255,7 +444,7 @@
   </div>
 </section>*/?>
 
-<script>
+<?php /*<script>
 document.addEventListener("DOMContentLoaded", function () {
 
   const hero = document.querySelector(".hero-slider");
@@ -276,5 +465,23 @@ document.addEventListener("DOMContentLoaded", function () {
   changeHeroImage();
   setInterval(changeHeroImage, 3000);
 
+});
+</script>
+*/?>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const video = document.querySelector(".hero-video__bg");
+
+  if (video) {
+    // autoplay try
+    video.play().catch(() => {});
+
+    // 🔥 force loop fix
+    video.addEventListener("ended", function () {
+      video.currentTime = 0;
+      video.play();
+    });
+  }
 });
 </script>

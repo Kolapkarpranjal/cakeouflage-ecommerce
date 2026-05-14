@@ -24,13 +24,54 @@
             </label>
             <label class="form-control">
               <span class="form-label">Phone <span class="form-required">*</span></span>
-              <input id="customerPhone" name="customer_phone" type="tel" required autocomplete="tel" placeholder="+91 98765 43210">
+             <input id="customerPhone" name="customer_phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210">
             </label>
+
+
+
+
+
+
+
           </div>
           <label class="form-control">
             <span class="form-label">Email</span>
-            <input id="customerEmail" name="customer_email" type="email" autocomplete="email" placeholder="you@email.com">
+        <input id="customerEmail" name="customer_email" type="email" required autocomplete="email" placeholder="you@email.com">
           </label>
+          <!-- 🔥 OTP UI START -->
+<div style="margin-top:10px;">
+  <button 
+  type="button" 
+  id="sendOtpBtn" 
+  class="btn btn--outline"
+  style="color:black; border:1px solid black;"
+>
+  Send OTP
+</button>
+</div>
+
+<div id="otpSection" style="display:none; margin-top:10px;">
+ <input 
+  type="text" 
+  id="otpInput" 
+  placeholder="Enter OTP"
+  maxlength="6"
+  style="padding:8px; border:1px solid #000; color:#000; background:#fff;"
+>
+
+<button 
+  type="button" 
+  id="verifyOtpBtn" 
+  class="btn btn--primary"
+  style="background:#000; color:#fff;"
+>
+  Verify OTP
+</button>
+</div>
+
+<p id="otpStatus" style="margin-top:6px; font-size:14px;"></p>
+<!-- 🔥 OTP UI END -->
+
         </div>
 
         <!-- Fulfilment mode -->
@@ -39,8 +80,7 @@
           <div class="fulfilment-options" role="group" aria-label="Select fulfilment method">
             <label class="fulfilment-option">
               <input type="radio" name="fulfilment_mode" value="delivery" checked>
-<input type="radio" name="fulfilment_mode" value="pickup">
-<input type="radio" name="fulfilment_mode" value="custom_delivery">
+
               <span class="fulfilment-option__label">
                 <span class="fulfilment-option__icon">🚚</span>
                 <span>
@@ -112,15 +152,25 @@
         <!-- Payment method -->
         <div class="checkout-section card">
           <h2 class="checkout-section__title">Payment Method</h2>
+          <div class="upi-section" style="margin-top:16px">
+  <p><strong>Scan & Pay (UPI)</strong></p>
+
+<img 
+  id="upiQR"
+  src="https://via.placeholder.com/200"
+  width="200"
+/>
+<p id="upiAmountText" style="margin-top:10px; font-weight:600;"></p>
+  <p class="form-hint">After payment, upload screenshot below</p>
+
+  <input type="file" name="payment_proof" id="paymentProof" accept="image/*">
+</div>
           <div class="payment-options" role="group">
             <label class="payment-option">
               <input type="radio" name="payment_method" id="paymentMethod" value="upi_manual" checked>
               <span>📱 UPI (Google Pay / PhonePe / Paytm)</span>
             </label>
-            <label class="payment-option">
-              <input type="radio" name="payment_method" value="cod">
-              <span>💵 Cash on Delivery</span>
-            </label>
+           
           </div>
         </div>
 
@@ -151,3 +201,366 @@
     </div>
   </div>
 </main>
+
+<script>
+  window.otpVerified = false;
+document.addEventListener("DOMContentLoaded", () => {
+
+  const form = document.getElementById("checkoutForm");
+
+  if (!form) {
+    console.log("Form not found ❌");
+    return;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+  if (!window.otpVerified) {
+    alert("Please verify OTP first");
+    return;
+  }
+    const formData = new FormData(form);
+
+    const fulfilmentMode = form.querySelector('input[name="fulfilment_mode"]:checked')?.value;
+
+    if (fulfilmentMode === "pickup") {
+      formData.delete("postal_code");
+    }
+
+    const paymentMethod = form.querySelector('input[name="payment_method"]:checked')?.value;
+
+    const proofFile = document.getElementById("paymentProof")?.files[0];
+
+    if (paymentMethod === "upi_manual" && !proofFile) {
+      alert("Please upload payment screenshot");
+      return;
+    }
+
+    formData.set("customer_name", document.getElementById("customerName").value.trim());
+    formData.set("customer_phone", document.getElementById("customerPhone").value.trim());
+    formData.set("customer_email", document.getElementById("customerEmail").value.trim());
+    formData.set("delivery_address", document.getElementById("deliveryAddress").value.trim());
+    formData.set("slot_id", document.getElementById("deliverySlot").value);
+    formData.set("payment_method", paymentMethod);
+
+    try {
+      const res = await fetch(window.BASE_URL + "/api/orders/place", {
+        method: "POST",
+        headers: {
+          "X-CSRF-Token": window.__csrf
+        },
+        body: formData,
+        credentials: "include"
+      });
+
+      const text = await res.text();
+      console.log("RAW RESPONSE:", text);
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        alert("Backend Error:\n" + text);
+        return;
+      }
+
+      if (data.success) {
+        window.location.href = window.BASE_URL + "/orders?success=1&order=" + data.data.order_number;
+      } else {
+        alert(data.message || "Order failed");
+      }
+
+    } catch (err) {
+      console.error("ERROR:", err);
+      alert("Something went wrong");
+    }
+
+  });
+
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  document.getElementById("deliveryDate").addEventListener("change", async function () {
+    const date = this.value;
+
+    const slotSelect = document.getElementById("deliverySlot");
+    slotSelect.innerHTML = '<option>Loading...</option>';
+
+    try {
+      const res = await fetch(window.BASE_URL + "/api/fulfilment/slots?date=" + date);
+      const data = await res.json();
+
+      console.log("SLOTS API RESPONSE:", data);
+
+      slotSelect.innerHTML = '<option value="">Select Slot</option>';
+
+      if (data.success && data.data.items.length > 0) {
+        data.data.items.forEach(slot => {
+          const option = document.createElement("option");
+          option.value = slot.id;
+          option.textContent = slot.slot_label;
+          slotSelect.appendChild(option);
+        });
+      } else {
+        slotSelect.innerHTML = '<option>No slots available</option>';
+      }
+
+    } catch (err) {
+      console.error(err);
+      slotSelect.innerHTML = '<option>Error loading slots</option>';
+    }
+  });
+
+});
+</script>
+
+
+<script>
+async function loadCheckoutSummary() {
+  try {
+    const res = await fetch(window.BASE_URL + "/api/cart",
+      {
+       credentials: "include"
+      }
+    );
+    const data = await res.json();
+
+    console.log("CART DATA:", data);
+
+    if (!data.success) return;
+
+    const cart = data.data;
+
+    // ✅ totals directly backend मधून
+    document.getElementById("checkoutSubtotal").textContent = "₹" + (cart.subtotal || 0);
+    document.getElementById("checkoutDiscount").textContent = "₹" + (cart.discount_total || 0);
+    document.getElementById("checkoutDeliveryFee").textContent = "₹" + (cart.delivery_fee || 0);
+  const total = parseFloat(cart.grand_total || 0);
+
+document.getElementById("checkoutGrandTotal").textContent = "₹" + total;
+
+// 👇 NEW LINE (important)
+document.getElementById("upiAmountText").textContent = "Pay ₹" + total + " using UPI";
+document.getElementById("checkoutDeliveryFee").textContent = "₹0";
+generateQR(total);
+
+    // ✅ items list
+    let html = "";
+
+    (cart.items || []).forEach(item => {
+      html += `
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span>${item.product_name} x ${item.quantity}</span>
+          <span>₹${item.line_total}</span>
+        </div>
+      `;
+    });
+
+    document.getElementById("checkoutItemsList").innerHTML = html;
+
+  } catch (err) {
+    console.error("Cart load error:", err);
+  }
+}
+
+// run on load
+loadCheckoutSummary();
+
+</script>
+<script>
+
+function generateQR(amount) {
+  const upiId = "anshpopo013-1@okaxis";   // ✅ client UPI
+  const name = "Cakeouflage";
+
+  const upiLink = `upi://pay?pa=${upiId}&pn=${name}&am=${amount}&cu=INR`;
+
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiLink)}`;
+
+  document.getElementById("upiQR").src = qrUrl;
+}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const sendBtn = document.getElementById("sendOtpBtn");
+
+  if (!sendBtn) {
+    console.log("Send OTP button not found ❌");
+    return;
+  }
+
+  sendBtn.addEventListener("click", async () => {
+
+const email = document.getElementById("customerEmail")?.value.trim();
+
+if (!email) {
+  alert("Enter email first");
+  return;
+}
+
+    // 🔥 show OTP input
+    document.getElementById("otpSection").style.display = "block";
+    document.getElementById("otpStatus").textContent = "Sending OTP...";
+
+    try {
+      const res = await fetch(window.BASE_URL + "/api/send-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": window.__csrf
+        },
+        body: JSON.stringify({ email }),
+        credentials: "include"
+      });
+
+      const data = await res.json();
+      console.log("OTP:", data);
+
+      if (data.success) {
+        document.getElementById("otpStatus").textContent = "OTP sent successfully ✅";
+          document.getElementById("customerEmail").readOnly = true;
+
+  // ✅ FIX 2: disable resend
+  sendBtn.disabled = true;
+
+  setTimeout(() => {
+    sendBtn.disabled = false;
+  }, 30000);
+      } else {
+        document.getElementById("otpStatus").textContent = data.message || "Failed to send OTP";
+      }
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById("otpStatus").textContent = "Error sending OTP";
+    }
+
+  });
+
+});
+document.getElementById("customerEmail").addEventListener("input", () => {
+  window.otpVerified = false;
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const verifyBtn = document.getElementById("verifyOtpBtn");
+
+  if (!verifyBtn) {
+    console.log("Verify button not found ❌");
+    return;
+  }
+
+  verifyBtn.addEventListener("click", async () => {
+
+    const email = document.getElementById("customerEmail").value.trim();
+    const otp = document.getElementById("otpInput").value.trim();
+
+    if (!email) {
+      alert("Enter email first");
+      return;
+    }
+
+    if (!otp) {
+      alert("Enter OTP");
+      return;
+    }
+
+    try {
+      const res = await fetch(window.BASE_URL + "/api/verify-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": window.__csrf
+        },
+        body: JSON.stringify({
+  email,
+  otp,
+  name: document.getElementById("customerName").value.trim()
+}),
+       // body: JSON.stringify({ email, otp }), // ✅ FIXED
+        credentials: "include"
+      });
+
+      const data = await res.json();
+      console.log("VERIFY RESPONSE:", data);
+
+      if (data.success) {
+        document.getElementById("otpStatus").textContent = "Email OTP verified ✅";
+        window.otpVerified = true;
+          document.getElementById("verifyOtpBtn").disabled = true;
+          await loadCheckoutSummary();
+      } else {
+        document.getElementById("otpStatus").textContent = data.message;
+      }
+
+    } catch (err) {
+      console.error(err);
+    }
+
+  });
+
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const previewBtn = document.getElementById("previewCheckoutBtn");
+
+  if (!previewBtn) return;
+
+  previewBtn.addEventListener("click", async () => {
+
+    const postalCode = document.getElementById("postalCode").value;
+    const fulfilmentMode = document.querySelector('input[name="fulfilment_mode"]:checked')?.value;
+
+    if (!postalCode && fulfilmentMode !== "pickup") {
+      alert("Enter pincode first");
+      return;
+    }
+
+    try {
+      const res = await fetch(window.BASE_URL + "/api/checkout/preview", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": window.__csrf
+        },
+        body: JSON.stringify({
+          postal_code: postalCode,
+          fulfilment_mode: fulfilmentMode
+        }),
+        credentials: "include"
+      });
+
+      const data = await res.json();
+      console.log("PREVIEW:", data);
+
+      if (!data.success) {
+        alert(data.message);
+        return;
+      }
+
+      const preview = data.data;
+
+      // ✅ UI update
+      document.getElementById("checkoutDeliveryFee").textContent = "₹" + preview.delivery_fee;
+      document.getElementById("checkoutGrandTotal").textContent = "₹" + preview.grand_total;
+
+    } catch (err) {
+      console.error(err);
+      alert("Preview failed");
+    }
+
+  });
+  
+
+});
+</script>

@@ -10,9 +10,10 @@
         <nav class="account-sidebar__nav" aria-label="Account navigation">
           <a href="#profile" class="account-nav-link active" data-tab="profile">👤 My Profile</a>
           <a href="#orders" class="account-nav-link" data-tab="orders">📦 My Orders</a>
-          <a href="#wishlist" class="account-nav-link" data-tab="wishlist">❤️ Wishlist</a>
+            <!--         <a href="#wishlist" class="account-nav-link" data-tab="wishlist">❤️ Wishlist</a> -->
+  
           <a href="#addresses" class="account-nav-link" data-tab="addresses">📍 Addresses</a>
-          <a href="/logout" class="account-nav-link account-nav-link--logout">🚪 Sign Out</a>
+        <a href="/Cakeouflage-E-commerce/logout" class="account-nav-link account-nav-link--logout">🚪 Sign Out</a>
         </nav>
       </aside>
 
@@ -63,10 +64,11 @@
           <div id="ordersListContainer">
             <div class="empty-state">
               <span class="empty-state__icon">📦</span>
-              <p>No orders yet. <a href="/shop" class="link">Browse our cakes →</a></p>
+              <p>No orders yet. <a href="<?= $baseUrl ?>/shop" class="link">Browse our cakes →</a></p>
             </div>
           </div>
         </section>
+
 
         <!-- Wishlist Tab -->
         <section class="account-tab" id="tab-wishlist" style="display:none">
@@ -74,7 +76,7 @@
           <div class="product-grid" id="wishlistContainer">
             <div class="empty-state">
               <span class="empty-state__icon">❤️</span>
-              <p>No saved items yet. <a href="/shop" class="link">Start browsing →</a></p>
+              <p>No saved items yet. <a href="<?= $baseUrl ?>/shop" class="link">Start browsing →</a></p>
             </div>
           </div>
         </section>
@@ -90,3 +92,39 @@
     </div>
   </div>
 </main>
+
+<script>
+async function loadAccount() {
+  try {
+    const res = await fetch("/Cakeouflage-E-commerce/api/auth/me", {
+      credentials: "include"
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      document.getElementById("accountGate").style.display = "block";
+      return;
+    }
+
+    const user = data.data.user;
+
+    // ✅ Sidebar name
+    document.getElementById("accountName").textContent = user.full_name || "User";
+
+    // ✅ Profile form fill
+    document.getElementById("profileFullName").value = user.full_name || "";
+    document.getElementById("profilePhone").value = user.phone || "";
+    document.getElementById("profileEmail").value = user.email || "";
+
+    // ✅ show content
+    document.getElementById("accountGate").style.display = "none";
+    document.getElementById("tab-profile").style.display = "block";
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+loadAccount();
+</script>

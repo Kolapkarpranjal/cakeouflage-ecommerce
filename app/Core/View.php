@@ -25,14 +25,14 @@ final class View
                 ['label' => 'Contact', 'href' => '/contact'],
             ],
             'footerLinks' => [
-                ['label' => 'Privacy Policy', 'href' => '/privacy-policy'],
-                ['label' => 'Terms', 'href' => '/terms'],
-                ['label' => 'Shipping', 'href' => '/shipping-info'],
-                ['label' => 'FAQ', 'href' => '/faq'],
+                ['label' => 'Privacy Policy', 'href' => 'http://localhost/Cakeouflage-E-commerce/privacy-policy']
+              //  ['label' => 'Terms', 'href' => '/terms'],
+             //   ['label' => 'Shipping', 'href' => '/shipping-info'],
+              //  ['label' => 'FAQ', 'href' => '/faq'],
             ],
             'contact' => [
-                'phone' => Env::get('SUPPORT_PHONE', '++91 9870471017'),
-                'email' => Env::get('SUPPORT_EMAIL', 'hello@cakeouflage.com'),
+                'phone' => Env::get('SUPPORT_PHONE', '+91 96735 65935'),
+                'email' => Env::get('SUPPORT_EMAIL', 'cakeouflage@gmail.com'),
                 'city' => Env::get('BAKERY_CITY', 'Nashik'),
             ],
         ];

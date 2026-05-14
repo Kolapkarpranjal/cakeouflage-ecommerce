@@ -34,7 +34,7 @@
               </label>
             </div>
           </div>
-
+ <!-- Filters + Grid 
           <div class="filter-group">
             <h3 class="filter-group__title">Dietary</h3>
             <div class="filter-group__options">
@@ -51,7 +51,7 @@
               <label class="filter-chip"><input type="checkbox" name="fulfilment" value="pickup" /> <span>Store Pickup</span></label>
             </div>
           </div>
-
+-->
           <div class="filter-group">
             <h3 class="filter-group__title">Price Range</h3>
             <div class="price-range">

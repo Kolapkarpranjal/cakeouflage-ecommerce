@@ -25,14 +25,12 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
 <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
   <div class="mobile-drawer__panel">
     <div class="mobile-drawer__head">
-      <a href="/" class="site-logo mobile-drawer__brand" aria-label="Cakeouflage home">
-        <span class="site-logo__monogram" aria-hidden="true">C</span>
-        <span class="site-logo__text">
-          <strong class="site-logo__brand">Cakeouflage</strong>
-          <span class="site-logo__sub">Handcrafted Patisserie</span>
-        </span>
-      </a>
-      <button class="mobile-drawer__close" id="mobileClose" type="button" aria-label="Close menu">
+    <a href="<?= $base ?>/" class="site-logo mobile-drawer__brand">
+  <img src="<?= $base ?>/client/assets/images/mainlogo.svg" alt="Cakeouflage Logo" class="mobile-logo">
+  
+</a>
+   
+<button class="mobile-drawer__close" id="mobileClose" type="button" aria-label="Close menu">
         <svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
@@ -42,7 +40,9 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         <li class="mobile-drawer__item">
 <a href="<?= $base ?>/" class="mobile-drawer__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
         </li>
-
+   <li class="mobile-drawer__item">
+    <a href="<?= $base ?>/about" class="mobile-drawer__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+        </li>
         <?php if (!empty($navTree)): ?>
           <li class="mobile-drawer__item">
             <div class="mobile-acc">
@@ -71,13 +71,13 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
                     );
                   ?>
                   <div class="mobile-category-group">
-                    <a href="<?= htmlspecialchars($rootUrl) ?>" class="mobile-category-group__heading">
+                    <a href="<?= $base . htmlspecialchars($rootUrl) ?>" class="mobile-category-group__heading">
                       <?= htmlspecialchars((string) $root['name']) ?>
                     </a>
                     <?php if (!empty($children)): ?>
                       <div class="mobile-category-group__links">
                         <?php foreach ($children as $child): ?>
-                          <a href="<?= htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="mobile-category-group__link">
+                          <a href="<?= $base . htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="mobile-category-group__link">
                             <?= htmlspecialchars((string) $child['name']) ?>
                           </a>
                         <?php endforeach; ?>
@@ -95,11 +95,9 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         <?php endif; ?>
 
         <li class="mobile-drawer__item">
-          <a href="<?= $base ?>/custom-cake-inquiry" class="mobile-drawer__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
+          <a href="<?= $base ?>/custom-cake-inquiry" class="mobile-drawer__link<?= $customCakeActive ? ' is-active' : '' ?>">Build Your Own Cake</a>
         </li>
-        <li class="mobile-drawer__item">
-    <a href="<?= $base ?>/about" class="mobile-drawer__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
-        </li>
+     
         <li class="mobile-drawer__item">
             <a href="<?= $base ?>/events" class="mobile-drawer__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
         </li>
@@ -111,14 +109,17 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
 
     <div class="mobile-drawer__footer">
       <div class="mobile-drawer__utility-list">
-        <a href="/login" class="mobile-drawer__utility-link">Login</a>
-        <a href="/orders" class="mobile-drawer__utility-link">Track Order</a>
+      <a href="<?= $base ?>/account" class="mobile-drawer__utility-link">
+  My Account
+</a>
+      <a href="<?= $base ?>/orders" class="mobile-drawer__utility-link">Track Order</a>
       </div>
-      <a href="/cart" class="btn btn--primary btn--block mobile-drawer__cta">
+      <a href="<?= $base ?>/cart" class="btn btn--primary btn--block mobile-drawer__cta">
         <svg viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         View Cart (<span id="mobileCartCount">0</span>)
       </a>
-      <a href="<?= $base ?>/custom-cake-inquiry" class="btn btn--secondary btn--block mobile-drawer__cta">Custom Cake</a>
+     <a href="<?=$baseUrl?>/shop" class="nav-mega__view-all">Browse all products</a>
+      <a href="<?= $base ?>/custom-cake-inquiry" class="btn btn--secondary btn--block mobile-drawer__cta">Build Your Own Cake</a>
     </div>
   </div>
 </aside>

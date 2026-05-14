@@ -6,7 +6,7 @@
         <h1 class="page-inner-title">Your Cart</h1>
         <p class="page-inner-desc">Review your selected cakes before checkout.</p>
       </div>
-      <a href="/shop" class="btn btn--outline">Continue Shopping</a>
+     <a href="/Cakeouflage-E-commerce/shop" class="btn btn--outline">Continue Shopping</a>
     </div>
 
     <!-- Empty state -->
@@ -14,7 +14,7 @@
       <span class="empty-state__icon">🎂</span>
       <h3>Your cart is empty</h3>
       <p>Looks like you haven't added any cakes yet.</p>
-      <a href="/shop" class="btn btn--primary">Browse Cakes</a>
+      <a href="/Cakeouflage-E-commerce/shop" class="btn btn--primary">Browse Cakes</a>
     </div>
 
     <div class="cart-layout" id="cartMain">
@@ -49,7 +49,7 @@
             <strong id="cartGrandTotal">₹0</strong>
           </div>
         </div>
-
+ <!--
         <div class="cart-coupon">
           <div class="coupon-input-row">
             <label for="couponInput" class="sr-only">Coupon code</label>
@@ -58,7 +58,7 @@
           </div>
           <p id="couponStatus" class="form-feedback" aria-live="polite"></p>
         </div>
-
+-->
        <a href="/Cakeouflage-E-commerce/checkout" class="btn btn--primary btn--lg btn--block" id="checkoutBtn">Proceed to Checkout →</a>
 
         <div class="cart-trust">

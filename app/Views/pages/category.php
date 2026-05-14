@@ -1,4 +1,5 @@
 <?php
+define('BASE_URL', '/Cakeouflage-E-commerce');
 /*
  * Cakeouflage — Category / Collection Page
  * Variables injected by WebController::category():
@@ -70,8 +71,8 @@ $hasBanner   = !empty($category['banner_image']);
       <div class="subcat-grid">
         <?php foreach ($children as $child): ?>
         <a class="subcat-card"
-           href="/category/<?= htmlspecialchars($child['slug'], ENT_QUOTES, 'UTF-8') ?>"
-           title="View <?= htmlspecialchars($child['name'], ENT_QUOTES, 'UTF-8') ?>">
+           href="/category/<?= htmlspecialchars($child['slug'], ENT_QUOTES, 'UTF-8') ?>-<?= (int)$child['id'] ?>"
+   title="View <?= htmlspecialchars($child['name'], ENT_QUOTES, 'UTF-8') ?>">
           <?php if (!empty($child['menu_icon'])): ?>
             <span class="subcat-card__icon" aria-hidden="true"><?= htmlspecialchars($child['menu_icon'], ENT_QUOTES, 'UTF-8') ?></span>
           <?php endif; ?>
@@ -118,12 +119,12 @@ $hasBanner   = !empty($category['banner_image']);
     <!-- ── Two-column: Filters + Grid ── -->
     <div class="shop-layout">
 
-      <!-- Filters Aside -->
+      <!-- Filters Aside 
       <aside class="shop-filters" id="shopFilters">
         <form method="get" id="filterForm">
           <?php if ($activeSort): ?><input type="hidden" name="sort" value="<?= $activeSort ?>" /><?php endif; ?>
 
-          <div class="shop-filters__group">
+         <div class="shop-filters__group">
             <h3 class="shop-filters__title">Dietary</h3>
             <?php foreach (['eggless' => 'Eggless', 'vegan' => 'Vegan', 'sugar_free' => 'Sugar Free', 'gluten_free' => 'Gluten Free'] as $val => $label): ?>
             <label class="checkbox-row">
@@ -143,13 +144,12 @@ $hasBanner   = !empty($category['banner_image']);
             <p class="shop-filters__range-val">Up to ₹<span id="priceRangeVal"><?= $maxPrice ?: 8000 ?></span></p>
             <button type="submit" class="btn btn--outline btn--sm" style="width:100%;margin-top:.5rem">Apply</button>
           </div>
-
           <?php if ($activeDiets || $maxPrice): ?>
           <a href="<?= $baseUrl ?>" class="shop-filters__clear">✕ Clear filters</a>
           <?php endif; ?>
         </form>
       </aside>
-
+-->
       <!-- Product Grid -->
       <div class="shop-grid">
         <?php if (empty($products)): ?>
@@ -159,31 +159,35 @@ $hasBanner   = !empty($category['banner_image']);
           <p class="empty-state__body">Try adjusting your filters or <a href="<?= $baseUrl ?>">viewing all</a>.</p>
         </div>
         <?php else: ?>
-        <?php foreach ($products as $p):
-         $rawThumb = !empty($p['featured_image']) 
-    ? $p['featured_image'] 
-    : '/client/assets/images/hamper1.jpg';
+<?php foreach ($products as $p):
 
-// ensure starting slash
-if ($rawThumb && $rawThumb[0] !== '/') {
-    $rawThumb = '/' . $rawThumb;
+$img = $p['featured_image'] ?? '';
+
+if (!empty($img)) {
+
+    if (strpos($img, 'uploads/') === 0) {
+        // uploads folder image
+        $thumb = BASE_URL . '/' . $img;
+    } else {
+        // client assets image
+        $thumb = BASE_URL . $img;
+    }
+
+} else {
+    $thumb = BASE_URL . '/client/assets/images/hamper1.jpg';
 }
-        $thumb     = '/Cakeouflage-E-commerce' . $rawThumb;
-          $name      = htmlspecialchars($p['name'],  ENT_QUOTES, 'UTF-8');
-          $pSlug     = htmlspecialchars($p['slug'],  ENT_QUOTES, 'UTF-8');
-          $minPrice  = number_format((float)($p['min_price'] ?? $p['starting_price'] ?? 0));
-          $dietary   = $p['dietary_tag'] ?? '';
-          $isBest    = !empty($p['is_bestseller']);
-          $isFeatured= !empty($p['is_featured']);
-        ?>
+
+$name      = htmlspecialchars($p['name'],  ENT_QUOTES, 'UTF-8');
+$pSlug     = htmlspecialchars($p['slug'],  ENT_QUOTES, 'UTF-8');
+$minPrice  = number_format((float)($p['min_price'] ?? $p['starting_price'] ?? 0));
+?>
         <article class="product-card" data-id="<?= (int)$p['id'] ?>">
-          <a class="product-card__image-wrap" href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>" tabindex="-1" aria-hidden="true">
-              <img class="product-card__image"
-                src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
-                onerror="this.onerror=null;this.src='<?= htmlspecialchars(product_image_placeholder((string)($p['category_slug'] ?? $category['slug'] ?? '')), ENT_QUOTES, 'UTF-8') ?>';"
-                 alt="<?= $name ?>"
-                 loading="lazy"
-                 width="400" height="400" />
+          <a class="product-card__image-wrap" href="<?= BASE_URL ?>/product/<?= $pSlug ?>" tabindex="-1" aria-hidden="true">
+             <img class="product-card__image"
+     src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
+     alt="<?= $name ?>"
+     loading="lazy"
+     width="400" height="400" />
             <?php if ($isBest): ?>
               <span class="product-card__badge product-card__badge--bestseller">Bestseller</span>
             <?php elseif ($isFeatured): ?>
@@ -195,14 +199,14 @@ if ($rawThumb && $rawThumb[0] !== '/') {
           </a>
           <div class="product-card__body">
       <h3 class="product-card__name">
-  <a href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>">
+  <a href="<?= BASE_URL ?>/product/<?= $pSlug ?>">
     <?= $name ?>
   </a>
 </h3>
             <p class="product-card__short-desc"><?= htmlspecialchars($p['short_description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             <div class="product-card__footer">
               <span class="product-card__price">From ₹<?= $minPrice ?></span>
-           <a class="btn btn--primary btn--sm" href="/Cakeouflage-E-commerce/product/<?= $pSlug ?>">View Details</a>
+           <a class="btn btn--primary btn--sm" href="<?= BASE_URL ?>/product/<?= $pSlug ?>">View Details</a>
             </div>
           </div>
         </article>

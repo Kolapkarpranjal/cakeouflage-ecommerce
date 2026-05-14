@@ -1,4 +1,6 @@
 <?php
+
+define('BASE_URL', '/Cakeouflage-E-commerce');
 /*
  * Cakeouflage — Product Detail Page (PDP)
  * Variables injected by WebController::product():
@@ -8,7 +10,17 @@
  *   $related   - array of up to 6 related product rows
  *   $breadcrumbs - [{label, url?}, …]
  */
-$defaultVariant = !empty($variants) ? $variants[0] : null;
+$defaultVariant = null;
+
+if (!empty($variants)) {
+    usort($variants, function ($a, $b) {
+        $priceA = (float)($a['discount_price'] ?: $a['price']);
+        $priceB = (float)($b['discount_price'] ?: $b['price']);
+        return $priceA <=> $priceB;
+    });
+
+    $defaultVariant = $variants[0]; // lowest price variant
+}
 $defaultPrice   = $defaultVariant ? (float)$defaultVariant['price'] : (float)($product['starting_price'] ?? 0);
 $origPrice      = $defaultVariant && !empty($defaultVariant['discount_price']) && (float)$defaultVariant['discount_price'] < (float)$defaultVariant['price']
                   ? (float)$defaultVariant['price'] : null;
@@ -16,19 +28,33 @@ $displayPrice   = $defaultVariant && !empty($defaultVariant['discount_price'])
                   ? (float)$defaultVariant['discount_price'] : $defaultPrice;
 $rawMainImage = '';
 
-if (!empty($images) && !empty($images[0]['image_url'])) {
+if (!empty($images)) {
+    // first image only (sorted already)
     $rawMainImage = $images[0]['image_url'];
 } elseif (!empty($product['featured_image'])) {
     $rawMainImage = $product['featured_image'];
 }
 
+if (!empty($rawMainImage)) {
 
-$mainImage = '/Cakeouflage-E-commerce/uploads/products/' . basename($rawMainImage);
+    if (strpos($rawMainImage, 'uploads/') === 0) {
+        // case: uploads/products/...
+        $mainImage = BASE_URL . '/' . $rawMainImage;
+    } else {
+        // case: /client/assets/...
+        $mainImage = BASE_URL . $rawMainImage;
+    }
+
+} else {
+    $mainImage = BASE_URL . '/client/assets/images/placeholder.jpg';
+}
+
+
 //$mainImage = '/Cakeouflage-E-commerce' . $mainImage;
 $dietary        = $product['dietary_tag'] ?? 'regular';
 $leadHours      = (int)($product['lead_time_hours'] ?? 24);
 $waMsg          = rawurlencode("Hi! I'd like to order: " . $product['name'] . ". Please share availability and pricing.");
-$waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '9999999999', '+') . "?text={$waMsg}";
+$waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '9673565935', '+') . "?text={$waMsg}";
 ?>
 <!-- JSON-LD Product Schema -->
 <script type="application/ld+json">
@@ -82,23 +108,19 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
                  loading="eager" />
           </div>
 
-          <?php if (count($images) > 1): ?>
+         <?php if (false): ?>
           <div class="pdp__thumbs" role="listbox" aria-label="Product images">
            <?php foreach ($images as $idx => $img): 
 
-    $imgPath = $img['image_url'] ?? '';
+$imgPath = $img['image_url'] ?? '';
 
-    // 🔥 FIX OLD PATH
-    if (strpos($imgPath, '/assets/') !== false) {
-        $imgPath = str_replace('/assets/images/products/', '/uploads/products/', $imgPath);
-    }
+if (!empty($imgPath)) {
+    $finalImg = '/Cakeouflage-E-commerce/uploads/products/' . basename($imgPath);
+} else {
+    $finalImg = '/Cakeouflage-E-commerce/client/assets/images/placeholder.jpg';
+}
 
-    // 🔥 ENSURE UPLOAD PATH
-    if ($imgPath && strpos($imgPath, '/uploads/') === false) {
-        $imgPath = '/uploads/products/' . basename($imgPath);
-    }
 
-   $finalImg = '/Cakeouflage-E-commerce/uploads/products/' . basename($img['image_url']);
     //$finalImg = '/Cakeouflage-E-commerce' . $finalImg;
 
 ?>
@@ -138,22 +160,31 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
             </button>
           </div>
 
-          <?php if (!empty($product['sku'])): ?>
-          <p class="pdp__sku">SKU: <?= htmlspecialchars($product['sku'], ENT_QUOTES, 'UTF-8') ?></p>
-          <?php endif; ?>
+         <?php if (!empty($product['sku'])): ?>
+  <p class="pdp__sku">
+    SKU: <?= htmlspecialchars($product['sku'], ENT_QUOTES, 'UTF-8') ?>
+  </p>
+<?php endif; ?>
 
-          <!-- Price block -->
-          <div class="pdp__price-block">
-            <span class="pdp__price" id="currentPrice">₹<?= number_format($displayPrice) ?></span>
-            <?php if ($origPrice): ?>
-            <span class="pdp__price-orig" id="origPrice">₹<?= number_format($origPrice) ?></span>
-            <span class="badge badge--success" id="savingsBadge">
-              <?= round((1 - $displayPrice / $origPrice) * 100) ?>% off
-            </span>
-            <?php endif; ?>
-          </div>
+<!-- Price block -->
+<div class="pdp__price-block">
+  
+  <!-- Current Price -->
+  <span class="pdp__price" id="currentPrice">
+    ₹<?= number_format($displayPrice) ?>
+  </span>
 
-          <p class="pdp__short-desc"><?= htmlspecialchars($product['short_description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+  <!-- Original Price (hidden by default) -->
+  <span class="pdp__price-orig" id="origPrice" style="display:none;"></span>
+
+  <!-- Discount Badge (hidden by default) -->
+  <span class="badge badge--success" id="savingsBadge" style="display:none;"></span>
+
+</div>
+
+<p class="pdp__short-desc">
+  <?= htmlspecialchars($product['short_description'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+</p>
 
           <!-- Availability -->
           <?php if ($product['availability_status'] === 'out_of_stock'): ?>
@@ -162,28 +193,40 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
           <p class="badge badge--warning" style="display:inline-flex;margin-bottom:.75rem">Pre-Order</p>
           <?php endif; ?>
 
-          <!-- ── Variant Selector ── -->
-          <?php if (!empty($variants)): ?>
-          <div class="pdp__variants">
-            <p class="pdp__variants-label">Select Size / Weight</p>
-            <div class="variant-pills" id="variantPills" role="listbox" aria-label="Weight variants">
-              <?php foreach ($variants as $v): ?>
-              <button type="button"
-                      class="variant-pill<?= !empty($v['is_default']) ? ' is-active' : '' ?>"
-                      role="option"
-                      aria-selected="<?= !empty($v['is_default']) ? 'true' : 'false' ?>"
-                      data-variant-id="<?= (int)$v['id'] ?>"
-                      data-price="<?= number_format((float)($v['discount_price'] ?: $v['price']), 2, '.', '') ?>"
-                      data-orig-price="<?= (float)$v['discount_price'] && (float)$v['discount_price'] < (float)$v['price'] ? number_format((float)$v['price'], 2, '.', '') : '' ?>"
-                      <?= $v['stock_quantity'] <= 0 ? 'disabled aria-disabled="true"' : '' ?>
-                      onclick="pdpSelectVariant(this)">
-                <?= htmlspecialchars($v['variant_label'], ENT_QUOTES, 'UTF-8') ?>
-                <?php if ($v['stock_quantity'] <= 0): ?><small> (sold out)</small><?php endif; ?>
-              </button>
-              <?php endforeach; ?>
-            </div>
-          </div>
-          <?php endif; ?>
+<!-- ── Variant Selector ── -->
+<?php if (!empty($variants)): ?>
+
+<div class="pdp__variants">
+  <p class="pdp__variants-label">Select Size / Weight</p>
+
+  <div class="variant-pills">
+
+    <?php foreach ($variants as $v): ?>
+      
+      <button type="button"
+        class="variant-pill<?= !empty($v['is_default']) ? ' is-active' : '' ?>"
+        role="option"
+        aria-selected="<?= !empty($v['is_default']) ? 'true' : 'false' ?>"
+        data-variant-id="<?= (int)$v['id'] ?>"
+        data-price="<?= number_format((float)($v['discount_price'] ?: $v['price']), 2, '.', '') ?>"
+        data-orig-price="<?= (float)$v['discount_price'] && (float)$v['discount_price'] < (float)$v['price'] ? number_format((float)$v['price'], 2, '.', '') : '' ?>"
+        <?= $v['stock_quantity'] <= 0 ? 'disabled aria-disabled="true"' : '' ?>
+        onclick="pdpSelectVariant(this)">
+
+        <?= htmlspecialchars($v['variant_label'], ENT_QUOTES, 'UTF-8') ?>
+
+        <?php if ($v['stock_quantity'] <= 0): ?>
+          <small> (sold out)</small>
+        <?php endif; ?>
+
+      </button>
+
+    <?php endforeach; ?>
+
+  </div>
+</div>
+
+<?php endif; ?>
 
           <!-- Delivery strip -->
           <div class="pdp__delivery-strip">
@@ -237,7 +280,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
 
         </div><!-- /.pdp__info -->
       </div><!-- /.pdp__grid -->
-
+   <?php /*
       <!-- ── Long Desc Tabs ── -->
       <div class="pdp__tabs">
         <nav class="pdp__tab-nav" role="tablist">
@@ -254,6 +297,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
         </div>
 
         <div class="pdp__tab-panel" id="pdpTab-details" role="tabpanel" hidden>
+       
           <?php if (!empty($product['flavour_notes']) || !empty($product['texture_notes']) || !empty($product['ingredients_summary'])): ?>
           <dl class="pdp__details-list">
             <?php if (!empty($product['flavour_notes'])): ?>
@@ -330,7 +374,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
     </div>
   </section>
   <?php endif; ?>
-
+*/ ?>
 </main>
 
 <!-- Mobile sticky CTA -->
@@ -373,14 +417,7 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
 
     const origEl = document.getElementById('origPrice');
     const saveEl = document.getElementById('savingsBadge');
-    if (origEl && v.orig_price) {
-      origEl.textContent = '₹' + Math.round(v.orig_price).toLocaleString('en-IN');
-      origEl.hidden = false;
-      if (saveEl) { saveEl.textContent = Math.round((1 - price / v.orig_price) * 100) + '% off'; saveEl.hidden = false; }
-    } else if (origEl) {
-      origEl.hidden = true;
-      if (saveEl) saveEl.hidden = true;
-    }
+   
 
     const cartBtn = document.getElementById('addToCartBtn');
     if (cartBtn) cartBtn.dataset.variantId = selectedVariantId;
@@ -411,22 +448,23 @@ $waLink         = "https://wa.me/91" . ltrim($product['whatsapp_number'] ?? '999
   // ── Add to Cart ────────────────────────────────────────────────
   function doAddToCart() {
     const qty = parseInt(qtyInput?.value ?? 1, 10);
-    fetch('/api/cart/add', {
-      method : 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__csrf ?? '' },
-      body   : JSON.stringify({ product_id: <?= (int)$product['id'] ?>, variant_id: selectedVariantId, quantity: qty }),
-    })
-    .then(r => r.json())
-    .then(d => {
-      if (d.success) {
-        document.dispatchEvent(new CustomEvent('cart:updated', { detail: d }));
-        const btn = document.getElementById('addToCartBtn');
-        if (btn) { const orig = btn.innerHTML; btn.textContent = '✓ Added!'; setTimeout(() => btn.innerHTML = orig, 1800); }
-      } else {
-        alert(d.message ?? 'Could not add to cart');
-      }
-    })
-    .catch(() => alert('Network error. Please try again.'));
+ window.CakeouflageCart.addItem(
+  <?= (int)$product['id'] ?>,
+  selectedVariantId,
+  qty
+)
+.then(() => {
+  const btn = document.getElementById('addToCartBtn');
+  if (btn) {
+    const orig = btn.innerHTML;
+    btn.textContent = '✓ Added!';
+    setTimeout(() => btn.innerHTML = orig, 1800);
+  }
+})
+.catch((err) => {
+  console.error("FULL ERROR:", err);
+  alert(err.message || 'Error adding to cart');
+});
   }
 
   document.getElementById('addToCartBtn')?.addEventListener('click', doAddToCart);

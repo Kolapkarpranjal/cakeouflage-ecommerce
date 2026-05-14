@@ -104,11 +104,18 @@ if (session_status() === PHP_SESSION_NONE) {
             'samesite' => $sameSite,
         ]);
     } else {
-        // PHP 7.1/7.2 fallback: emulate SameSite by appending to path.
         session_set_cookie_params($lifetime, '/; samesite=' . $sameSite, '', $secure, true);
     }
+
     session_name('cakeouflage_sid');
-    session_start();
+
+    // 🔥 ADD THIS BLOCK HERE (IMPORTANT)
+
+session_start();
+
+    // 🔥 ADD THIS ALSO
+    //setcookie('cakeouflage_sid', session_id(), time() + (86400 * 30), "/");
+
 }
 
 date_default_timezone_set('Asia/Kolkata');

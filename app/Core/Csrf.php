@@ -16,6 +16,8 @@ final class Csrf
 
     public static function validateRequest(): bool
     {
+
+    
         $sessionToken = $_SESSION['_csrf_token'] ?? '';
         if (!is_string($sessionToken) || $sessionToken === '') {
             return false;

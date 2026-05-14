@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 namespace App\Controllers;
-
+use App\Services\MailService;
 use App\Core\Database;
 use App\Core\Env;
 use App\Core\Request;
@@ -12,7 +12,7 @@ use App\Services\PasswordResetService;
 use App\Services\ProductImageService;
 use PDO;
 use Throwable;
-
+//session_start();
 final class ApiController
 {
     private const DEFAULT_PAGE_SIZE = 24;
@@ -67,7 +67,86 @@ final class ApiController
             ],
         ]);
     }
+public function banners(): void
+{
+    $pdo = self::db();
+    if (!$pdo) return;
 
+    $placement = $_GET['placement'] ?? '';
+
+    if (!$placement) {
+        Response::json([
+            'success' => false,
+            'message' => 'Placement required'
+        ], 422);
+        return;
+    }
+
+    $stmt = $pdo->prepare("
+        SELECT * FROM banners 
+        WHERE placement = :placement 
+        AND is_active = 1
+        ORDER BY sort_order ASC
+    ");
+
+    $stmt->execute([
+        'placement' => $placement
+    ]);
+
+    $data = $stmt->fetchAll();
+
+    Response::json([
+        'success' => true,
+        'data' => $data
+    ]);
+}
+public function bannerUpdate($id): void
+{
+    $pdo = self::db();
+    if (!$pdo) return;
+
+    // 🔥 JSON read
+    $input = json_decode(file_get_contents("php://input"), true);
+
+    if (!$input) {
+        Response::json([
+            "success" => false,
+            "message" => "Invalid input"
+        ], 400);
+        return;
+    }
+
+    // 🔥 only required fields
+    $title = $input['title'] ?? null;
+    $image = $input['image_url'] ?? null;
+
+    if (!$title && !$image) {
+        Response::json([
+            "success" => false,
+            "message" => "Nothing to update"
+        ], 400);
+        return;
+    }
+
+    $sql = "UPDATE banners SET 
+                title = COALESCE(:title, title),
+                image_url = COALESCE(:image, image_url),
+                updated_at = NOW()
+            WHERE id = :id";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        'title' => $title,
+        'image' => $image,
+        'id' => $id
+    ]);
+
+    Response::json([
+        "success" => true,
+        "message" => "Banner updated"
+    ]);
+}
     public function products(): void
     {
         $pdo = self::db();
@@ -691,57 +770,98 @@ final class ApiController
         Response::json(['success' => true, 'message' => 'Logged out']);
     }
 
-    public function cartGet(): void
-    {
-        $pdo = self::db(); if (!$pdo) return;
+  public function cartGet(): void
+{
+    try {
+        $pdo = self::db(); 
+        if (!$pdo) return;
+
         $cartId = $this->getOrCreateCartId($pdo);
-        Response::json(['success' => true, 'message' => 'ok', 'data' => $this->buildCartResponse($pdo, $cartId)]);
+
+        $data = $this->buildCartResponse($pdo, $cartId);
+
+        Response::json([
+            'success' => true,
+            'data' => $data
+        ]);
+
+    } catch (\Throwable $e) {
+        Response::json([
+            'success' => false,
+            'error' => $e->getMessage(),
+            'line' => $e->getLine()
+        ], 500);
     }
+}
 
     public function cartAddItem(): void
-    {
-        $pdo = self::db(); if (!$pdo) return;
+{
+    try {
+
+        $pdo = self::db(); 
+        if (!$pdo) return;
+
         $cartId = $this->getOrCreateCartId($pdo);
+
         $input = $this->readJsonInput();
+
+        // 🔥 fallback
+        if (empty($input)) {
+            $input = $_POST;
+        }
+
+        // 🔥 DEBUG (file madhe baghnyasathi)
+        file_put_contents('debug.txt', print_r($input, true));
 
         $productId = (int)($input['product_id'] ?? 0);
         $variantId = isset($input['variant_id']) ? (int)$input['variant_id'] : 0;
         $quantity = max(1, (int)($input['quantity'] ?? 1));
 
         if ($productId <= 0) {
-            Response::json(['success' => false, 'message' => 'product_id is required'], 422);
-            return;
+            throw new \Exception("product_id missing");
         }
 
         $productStmt = $pdo->prepare('SELECT id, availability_status FROM products WHERE id = :id AND deleted_at IS NULL LIMIT 1');
         $productStmt->execute(['id' => $productId]);
         $product = $productStmt->fetch(PDO::FETCH_ASSOC);
-        if (!$product || (string)$product['availability_status'] === 'out_of_stock') {
-            Response::json(['success' => false, 'message' => 'Product unavailable'], 422);
-            return;
+
+        if (!$product) {
+            throw new \Exception("Product not found");
         }
 
+        if ((string)$product['availability_status'] === 'out_of_stock') {
+            throw new \Exception("Product out of stock");
+        }
+
+        // 🔥 variant fallback
         if ($variantId <= 0) {
-            $defaultVariantStmt = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = :product_id AND is_default = 1 AND is_active = 1 LIMIT 1');
+            $defaultVariantStmt = $pdo->prepare("
+                SELECT id FROM product_variants 
+                WHERE product_id = :product_id 
+                AND is_default = 1 
+                LIMIT 1
+            ");
             $defaultVariantStmt->execute(['product_id' => $productId]);
             $variantId = (int)($defaultVariantStmt->fetchColumn() ?: 0);
         }
 
         if ($variantId <= 0) {
-            Response::json(['success' => false, 'message' => 'A valid variant is required'], 422);
-            return;
+            throw new \Exception("Variant not found");
         }
 
-        $variantStmt = $pdo->prepare('SELECT id, product_id, price, discount_price FROM product_variants WHERE id = :id AND is_active = 1 LIMIT 1');
+        $variantStmt = $pdo->prepare('SELECT id, product_id, price, discount_price FROM product_variants WHERE id = :id LIMIT 1');
         $variantStmt->execute(['id' => $variantId]);
         $variant = $variantStmt->fetch(PDO::FETCH_ASSOC);
-        if (!$variant || (int)$variant['product_id'] !== $productId) {
-            Response::json(['success' => false, 'message' => 'Invalid variant'], 422);
-            return;
+
+        if (!$variant) {
+            throw new \Exception("Invalid variant");
         }
 
-        $unitPrice = (float)($variant['discount_price'] ?? 0) > 0 ? (float)$variant['discount_price'] : (float)$variant['price'];
+        $unitPrice = (float)($variant['discount_price'] ?? 0) > 0
+            ? (float)$variant['discount_price']
+            : (float)$variant['price'];
 
+        // 🔥 CHECK existing
         $existingStmt = $pdo->prepare('SELECT id, quantity FROM cart_items WHERE cart_id = :cart_id AND product_id = :product_id AND variant_id = :variant_id LIMIT 1');
         $existingStmt->execute([
             'cart_id' => $cartId,
@@ -752,28 +872,53 @@ final class ApiController
 
         if ($existing) {
             $newQty = (int)$existing['quantity'] + $quantity;
-            $updateStmt = $pdo->prepare('UPDATE cart_items SET quantity = :quantity, unit_price = :unit_price, line_total = :line_total, updated_at = NOW() WHERE id = :id');
+
+            $updateStmt = $pdo->prepare('
+                UPDATE cart_items 
+                SET quantity = :quantity, unit_price = :unit_price, line_total = :line_total 
+                WHERE id = :id
+            ');
+
             $updateStmt->execute([
                 'quantity' => $newQty,
                 'unit_price' => $unitPrice,
-                'line_total' => round($unitPrice * $newQty, 2),
+                'line_total' => $unitPrice * $newQty,
                 'id' => $existing['id'],
             ]);
+
         } else {
-            $insertStmt = $pdo->prepare('INSERT INTO cart_items (cart_id, product_id, variant_id, quantity, unit_price, line_total) VALUES (:cart_id, :product_id, :variant_id, :quantity, :unit_price, :line_total)');
+
+            $insertStmt = $pdo->prepare('
+                INSERT INTO cart_items 
+                (cart_id, product_id, variant_id, quantity, unit_price, line_total) 
+                VALUES 
+                (:cart_id, :product_id, :variant_id, :quantity, :unit_price, :line_total)
+            ');
+
             $insertStmt->execute([
                 'cart_id' => $cartId,
                 'product_id' => $productId,
                 'variant_id' => $variantId,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
-                'line_total' => round($unitPrice * $quantity, 2),
+                'line_total' => $unitPrice * $quantity,
             ]);
         }
 
-        Response::json(['success' => true, 'message' => 'Item added to cart', 'data' => $this->buildCartResponse($pdo, $cartId)]);
-    }
+        Response::json([
+            'success' => true,
+            'message' => 'Item added to cart'
+        ]);
 
+    } catch (\Throwable $e) {
+
+        Response::json([
+            'success' => false,
+            'error' => $e->getMessage(),
+            'line' => $e->getLine()
+        ], 500);
+    }
+}
     public function cartUpdateItem(string $itemId): void
     {
         $pdo = self::db(); if (!$pdo) return;
@@ -858,12 +1003,23 @@ final class ApiController
             return;
         }
 
-        $distance = (float)$row['approx_distance_km'];
-        $slabStmt = $pdo->prepare('SELECT * FROM delivery_distance_slabs WHERE :distance >= min_km AND :distance <= max_km LIMIT 1');
-        $slabStmt->execute(['distance' => $distance]);
-        $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+     $distance = (float)$row['approx_distance_km'];
 
-        $deliveryFee = ($slab && (int)$slab['is_available'] === 1) ? (float)$slab['delivery_fee'] : 0.0;
+$slabStmt = $pdo->prepare('
+SELECT * FROM delivery_distance_slabs 
+WHERE :distance >= min_km AND :distance < max_km
+LIMIT 1
+');
+
+$slabStmt->execute([
+    'distance' => $distance
+]);
+
+$slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+
+$deliveryFee = ($slab && (int)$slab['is_available'] === 1)
+    ? (float)$slab['delivery_fee']
+    : 0.0;
 
         Response::json([
             'success' => true,
@@ -964,30 +1120,70 @@ final class ApiController
     public function placeOrder(): void
     {
         $pdo = self::db(); if (!$pdo) return;
-        $cartId = $this->getOrCreateCartId($pdo);
-        $input = $this->readJsonInput();
+        //$cartId = $this->getOrCreateCartId($pdo);
+$userId = (int)($_SESSION['user_id'] ?? 0);
+
+$stmt = $pdo->prepare("
+    SELECT id FROM carts 
+    WHERE user_id = :user_id 
+    LIMIT 1
+");
+
+$stmt->execute(['user_id' => $userId]);
+$cartId = $stmt->fetchColumn();
+
+if (!$cartId) {
+    Response::json([
+        'success' => false,
+        'message' => 'Cart not found'
+    ], 422);
+    return;
+}
+       $input = $_POST;
+
+// fallback (just in case JSON used)
+if (empty($input)) {
+    $input = $this->readJsonInput();
+}
+
+// 🔥 AFTER INPUT PARSE
+if (!isset($_SESSION['user_id']) || empty($_SESSION['otp_verified'])) {
+    Response::json([
+        'success' => false,
+        'message' => 'Please verify OTP before placing order'
+    ], 401);
+    return;
+}
 
         $customerName = trim((string)($input['customer_name'] ?? ''));
         $customerEmail = trim((string)($input['customer_email'] ?? ''));
         $customerPhone = trim((string)($input['customer_phone'] ?? ''));
+        $customerPhone = preg_replace('/\D/', '', $customerPhone);
+
+if (strpos($customerPhone, '91') !== 0) {
+    $customerPhone = '91' . $customerPhone;
+}
+
+$customerPhone = $customerPhone;
         $fulfilmentMode = (string)($input['fulfilment_mode'] ?? 'delivery');
         $paymentMethod = (string)($input['payment_method'] ?? 'upi_manual');
         $postalCode = trim((string)($input['postal_code'] ?? ''));
 
-        if ($customerName === '' || $customerEmail === '' || $customerPhone === '') {
-            Response::json(['success' => false, 'message' => 'Customer details are required'], 422);
-            return;
-        }
+       if ($customerName === '' || $customerPhone === '') {
+    Response::json([
+        'success' => false,
+        'message' => 'Name and phone are required'
+    ], 422);
+    return;
+}
 
         $previewInput = [
             'fulfilment_mode' => $fulfilmentMode,
             'postal_code' => $postalCode,
         ];
-        $preview = $this->buildCheckoutPreview($pdo, $cartId, $previewInput);
-        if (!$preview['ok']) {
-            Response::json(['success' => false, 'message' => (string)$preview['message']], 422);
-            return;
-        }
+     
+        //$preview = $this->buildCheckoutPreview($pdo, $cartId, $previewInput);
+     
 
         $cart = $this->buildCartResponse($pdo, $cartId);
         $items = $cart['items'];
@@ -1002,34 +1198,38 @@ final class ApiController
         try {
             $pdo->beginTransaction();
 
-            $orderStmt = $pdo->prepare(
-                'INSERT INTO orders (
-                    order_number, user_id, customer_name, customer_email, customer_phone,
-                    fulfilment_mode, order_status, payment_status, payment_method,
-                    delivery_postal_code, delivery_distance_km, delivery_fee,
-                    subtotal, discount_total, tax_total, grand_total
-                ) VALUES (
-                    :order_number, :user_id, :customer_name, :customer_email, :customer_phone,
-                    :fulfilment_mode, "pending", "pending", :payment_method,
-                    :delivery_postal_code, :delivery_distance_km, :delivery_fee,
-                    :subtotal, :discount_total, 0, :grand_total
-                )'
-            );
-            $orderStmt->execute([
-                'order_number' => $orderNumber,
-                'user_id' => $userId > 0 ? $userId : null,
-                'customer_name' => $customerName,
-                'customer_email' => $customerEmail,
-                'customer_phone' => $customerPhone,
-                'fulfilment_mode' => $fulfilmentMode,
-                'payment_method' => $paymentMethod,
-                'delivery_postal_code' => $postalCode !== '' ? $postalCode : null,
-                'delivery_distance_km' => $preview['distance_km'],
-                'delivery_fee' => $preview['delivery_fee'],
-                'subtotal' => $cart['subtotal'],
-                'discount_total' => $cart['discount_total'],
-                'grand_total' => $preview['grand_total'],
-            ]);
+$orderStmt = $pdo->prepare('
+INSERT INTO orders (
+    order_number, user_id, customer_name, customer_email, customer_phone,
+    fulfilment_mode, order_status, payment_status, payment_method,
+    delivery_postal_code, delivery_distance_km, delivery_fee,
+    subtotal, discount_total, tax_total, grand_total
+) VALUES (
+    :order_number, :user_id, :customer_name, :customer_email, :customer_phone,
+    :fulfilment_mode, "pending", "pending", :payment_method,
+    :postal_code, :distance_km, :delivery_fee,
+    :subtotal, :discount_total, 0, :grand_total
+)');
+
+$orderStmt->execute([
+    'order_number' => $orderNumber,
+    'user_id' => $userId > 0 ? $userId : null,
+    'customer_name' => $customerName,
+    'customer_email' => $customerEmail,
+    'customer_phone' => $customerPhone,
+    'fulfilment_mode' => $fulfilmentMode,
+    'payment_method' => $paymentMethod,
+    'postal_code' => null,
+
+    // ✅ NO DELIVERY
+    'distance_km' => 0,
+    'delivery_fee' => 0,
+
+    'subtotal' => $cart['subtotal'] ?? 0,
+    'discount_total' => $cart['discount_total'] ?? 0,
+    'grand_total' => $cart['subtotal'] ?? 0,
+]);
+
             $orderId = (int)$pdo->lastInsertId();
 
             $itemStmt = $pdo->prepare(
@@ -1061,12 +1261,135 @@ final class ApiController
             unset($_SESSION['applied_coupon']);
 
             $pdo->commit();
+
+            // ── AIBunty WhatsApp Automation ──────────────────────────────────────────
+            // Format confirmed by AIBunty support:
+            //   dot-notation keys ("custom_values.orderid"), plain PHP array to
+            //   CURLOPT_POSTFIELDS — no http_build_query, no bracket notation.
+        // ── AIBunty WhatsApp Automation ─────────────────────────────
+
+$waItemNamesList = [];
+
+foreach ($items as $item) {
+    $waItemNamesList[] = $item['product_name'];
+}
+
+$itemNames = implode(', ', $waItemNamesList);
+
+// ✅ PHONE FORMAT
+$waPhone = preg_replace('/\D/', '', (string)$customerPhone);
+
+if (strpos($waPhone, '91') !== 0) {
+    $waPhone = '91' . $waPhone;
+}
+
+$waPhone = '+' . $waPhone;
+
+// ✅ UPI LINK
+$upiLink = "upi://pay?pa=test@upi&pn=Cakeouflage&am=" . ($cart['grand_total'] ?? 0);
+// ✅ FETCH CRM SETTINGS
+
+$crmStmt = $pdo->prepare("
+    SELECT * FROM crm_settings
+    WHERE setting_key = 'order_placed'
+    LIMIT 1
+");
+
+$crmStmt->execute();
+
+$crm = $crmStmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$crm || !$crm['is_enabled']) {
+
+    error_log("CRM disabled");
+
+    return;
+}
+// ✅ PAYLOAD
+$params = [
+
+    "api_token" => $crm['api_token'],
+
+    "contact_name"  => $customerName,
+    "contact_email" => $customerEmail,
+    "contact_phone" => $waPhone,
+
+    "contact.first_name" => $customerName,
+
+    "contact.orderid" => (string)$orderNumber,
+    "contact.amount"  => (string)($cart['grand_total'] ?? 0),
+    "contact.item"    => (string)$itemNames,
+    "contact.upi_link" => (string)$upiLink
+];
+
+// ✅ CURL START
+// ✅ DEBUG
+error_log(print_r($params, true));
+
+// ✅ CURL START
+$waCh = curl_init();
+
+curl_setopt($waCh, CURLOPT_URL, $crm['endpoint']);
+
+curl_setopt($waCh, CURLOPT_RETURNTRANSFER, true);
+
+curl_setopt($waCh, CURLOPT_POST, true);
+
+curl_setopt($waCh, CURLOPT_POSTFIELDS, http_build_query($params));
+
+$waResponse = curl_exec($waCh);
+
+error_log("AIBUNTY RESPONSE: " . $waResponse);
+
+curl_close($waCh);
+
+error_log("AIBUNTY RESPONSE: " . $waResponse);
+
+curl_close($waCh);
+
+
+            // ── End WhatsApp section ─────────────────────────────────────────────────
+if (strpos($customerPhone, '+91') !== 0) {
+    $customerPhone = '+91' . ltrim($customerPhone, '91');
+}
+
+            try {
+                MailService::sendOrderPlacedEmail(
+                    $customerEmail,
+                    $customerName,
+                    $orderNumber,
+                    $itemNames,
+                    $cart['subtotal'] ?? 0,
+                    $customerPhone
+                );
+                try {
+
+    MailService::sendAdminOrderPlacedEmail(
+        $orderNumber,
+        $customerName,
+        $customerPhone,
+        $itemNames,
+        $cart['grand_total'] ?? 0
+    );
+
+} catch (\Throwable $e) {
+
+    error_log('Admin Mail Failed: ' . $e->getMessage());
+
+}
+            } catch (\Throwable $e) {
+                error_log('Order Email Failed: ' . $e->getMessage());
+            }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            Response::json(['success' => false, 'message' => 'Failed to place order', 'details' => $e->getMessage()], 500);
-            return;
+           
+ Response::json([
+    'success' => false,
+    'message' => 'Order failed. Try again.'
+], 500);
+return;
         }
 
         Response::json([
@@ -1074,7 +1397,8 @@ final class ApiController
             'message' => 'Order placed successfully',
             'data' => [
                 'order_number' => $orderNumber,
-                'grand_total' => $preview['grand_total'],
+             //   'grand_total' => $preview['grand_total'],
+             'grand_total' => $cart['subtotal'] ?? 0,
             ],
         ], 201);
     }
@@ -1124,6 +1448,8 @@ final class ApiController
             'SELECT
                 id,
                 order_number,
+              customer_name,
+              customer_phone,
                 order_status,
                 payment_status,
                 payment_method,
@@ -1140,13 +1466,15 @@ final class ApiController
                 created_at,
                 updated_at
              FROM orders
-             WHERE id = :id AND user_id = :user_id
+           WHERE (id = :id OR order_number = :order_number)
+AND user_id = :user_id
              LIMIT 1'
         );
-        $stmt->execute([
-            'id' => (int)$id,
-            'user_id' => (int)$user['id'],
-        ]);
+  $stmt->execute([
+    'id' => is_numeric($id) ? (int)$id : 0,
+    'order_number' => $id,
+    'user_id' => (int)$user['id'],
+]);
         $order = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$order) {
             Response::json(['success' => false, 'message' => 'Order not found'], 404);
@@ -1396,6 +1724,7 @@ final class ApiController
         }
 
         try {
+           
             $pdo->beginTransaction();
 
             if ((int)$payload['is_default'] === 1) {
@@ -1527,78 +1856,70 @@ final class ApiController
     }
 
     public function customCakeInquirySubmit(): void
-    {
-        $pdo = self::db(); if (!$pdo) return;
-        $input = $this->readJsonInput();
+{
+    $pdo = self::db(); if (!$pdo) return;
 
-        $name = trim((string)($input['name'] ?? ''));
-        $email = trim((string)($input['email'] ?? ''));
-        $phone = trim((string)($input['phone'] ?? ''));
-        $occasion = trim((string)($input['occasion'] ?? ''));
-        $eventDate = trim((string)($input['event_date'] ?? ''));
-        $message = trim((string)($input['message'] ?? ''));
+    $input = $_POST;
+    if (empty($input)) {
+    $input = $this->readJsonInput();
+}
+    $name = trim((string)($input['name'] ?? ''));
+    $email = trim((string)($input['email'] ?? ''));
+    $phone = trim((string)($input['phone'] ?? ''));
+    $occasion = trim((string)($input['occasion'] ?? ''));
+    $eventDate = trim((string)($input['event_date'] ?? ''));
+    $message = trim((string)($input['message'] ?? ''));
 
-        if ($name === '' || $email === '' || $phone === '') {
-            Response::json(['success' => false, 'message' => 'name, email and phone are required'], 422);
-            return;
-        }
-
-        $encodedMessage = json_encode([
-            'occasion' => $occasion,
-            'event_date' => $eventDate,
-            'servings' => trim((string)($input['servings'] ?? '')),
-            'budget' => trim((string)($input['budget'] ?? '')),
-            'message' => $message,
-        ], JSON_UNESCAPED_SLASHES);
-
-        $stmt = $pdo->prepare(
-            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
-             VALUES ("custom_cake", :name, :email, :phone, :message)'
-        );
-        $stmt->execute([
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone,
-            'message' => $encodedMessage,
-        ]);
-
-        Response::json(['success' => true, 'message' => 'Custom cake inquiry submitted'], 201);
+    if ($name === '' || $email === '' || $phone === '') {
+        Response::json(['success' => false, 'message' => 'name, email and phone are required'], 422);
+        return;
     }
 
-    public function contactInquirySubmit(): void
-    {
-        $pdo = self::db(); if (!$pdo) return;
-        $input = $this->readJsonInput();
+    // ✅ IMAGE UPLOAD LOGIC START
+    $referenceImagePath = null;
 
-        $name = trim((string)($input['name'] ?? ''));
-        $email = trim((string)($input['email'] ?? ''));
-        $phone = trim((string)($input['phone'] ?? ''));
-        $subject = trim((string)($input['subject'] ?? ''));
-        $message = trim((string)($input['message'] ?? ''));
+    if (isset($_FILES['reference_file']) && $_FILES['reference_file']['error'] === 0) {
 
-        if ($name === '' || $email === '' || $message === '') {
-            Response::json(['success' => false, 'message' => 'name, email and message are required'], 422);
-            return;
+        $uploadDir = __DIR__ . '/../../public/uploads/';
+
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
         }
 
-        $encoded = json_encode([
-            'subject' => $subject,
-            'message' => $message,
-        ], JSON_UNESCAPED_SLASHES);
+        $fileTmp = $_FILES['reference_file']['tmp_name'];
+        $fileName = time() . '_' . basename($_FILES['reference_file']['name']);
 
-        $stmt = $pdo->prepare(
-            'INSERT INTO inquiries (inquiry_type, name, email, phone, message)
-             VALUES ("contact", :name, :email, :phone, :message)'
-        );
-        $stmt->execute([
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone !== '' ? $phone : 'NA',
-            'message' => $encoded,
-        ]);
+        $targetPath = $uploadDir . $fileName;
 
-        Response::json(['success' => true, 'message' => 'Contact inquiry submitted'], 201);
+        if (move_uploaded_file($fileTmp, $targetPath)) {
+            $referenceImagePath = '/uploads/' . $fileName;
+        }
     }
+    // ✅ IMAGE UPLOAD LOGIC END
+
+    $encodedMessage = json_encode([
+        'occasion' => $occasion,
+        'event_date' => $eventDate,
+        'servings' => trim((string)($input['servings'] ?? '')),
+        'budget' => trim((string)($input['budget'] ?? '')),
+        'message' => $message,
+    ], JSON_UNESCAPED_SLASHES);
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO inquiries (inquiry_type, name, email, phone, message, reference_file)
+         VALUES ("custom_cake", :name, :email, :phone, :message, :reference_file)'
+    );
+
+    $stmt->execute([
+        'name' => $name,
+        'email' => $email,
+        'phone' => $phone,
+        'message' => $encodedMessage,
+        'reference_file' => $referenceImagePath // ✅ FIXED
+    ]);
+
+    Response::json(['success' => true, 'message' => 'Custom cake inquiry submitted'], 201);
+}
 
     public function courseInquirySubmit(): void
     {
@@ -2290,34 +2611,59 @@ final class ApiController
     }
 
     private function getOrCreateCartId(PDO $pdo): int
-    {
-        $userId = (int)($_SESSION['user_id'] ?? 0);
-        $sessionId = session_id();
+{
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+    $sessionId = session_id();
 
-        if ($userId > 0) {
-            $stmt = $pdo->prepare('SELECT id FROM carts WHERE user_id = :user_id LIMIT 1');
-            $stmt->execute(['user_id' => $userId]);
-            $existingId = (int)($stmt->fetchColumn() ?: 0);
-            if ($existingId > 0) {
-                return $existingId;
-            }
+    // 🔥 If user logged in → ALWAYS use user cart
+    if ($userId > 0) {
 
-            $insert = $pdo->prepare('INSERT INTO carts (user_id, session_id) VALUES (:user_id, :session_id)');
-            $insert->execute(['user_id' => $userId, 'session_id' => $sessionId]);
-            return (int)$pdo->lastInsertId();
+        // check user cart
+        $stmt = $pdo->prepare("
+            SELECT id FROM carts 
+            WHERE user_id = :user_id 
+            LIMIT 1
+        ");
+        $stmt->execute(['user_id' => $userId]);
+        $userCartId = (int)($stmt->fetchColumn() ?: 0);
+
+        if ($userCartId > 0) {
+            return $userCartId;
         }
 
-        $stmt = $pdo->prepare('SELECT id FROM carts WHERE session_id = :session_id AND user_id IS NULL LIMIT 1');
-        $stmt->execute(['session_id' => $sessionId]);
-        $existingId = (int)($stmt->fetchColumn() ?: 0);
-        if ($existingId > 0) {
-            return $existingId;
-        }
+        // create user cart
+        $pdo->prepare("
+            INSERT INTO carts (user_id, session_id) 
+            VALUES (:user_id, :session_id)
+        ")->execute([
+            'user_id' => $userId,
+            'session_id' => $sessionId
+        ]);
 
-        $insert = $pdo->prepare('INSERT INTO carts (session_id) VALUES (:session_id)');
-        $insert->execute(['session_id' => $sessionId]);
         return (int)$pdo->lastInsertId();
     }
+
+    // 🔥 guest cart
+    $stmt = $pdo->prepare("
+        SELECT id FROM carts 
+        WHERE session_id = :session_id 
+        LIMIT 1
+    ");
+    $stmt->execute(['session_id' => $sessionId]);
+    $cartId = (int)($stmt->fetchColumn() ?: 0);
+
+    if ($cartId > 0) {
+        return $cartId;
+    }
+
+    // create guest cart
+    $pdo->prepare("
+        INSERT INTO carts (session_id) 
+        VALUES (:session_id)
+    ")->execute(['session_id' => $sessionId]);
+
+    return (int)$pdo->lastInsertId();
+}
 
     /** @return array<string, mixed>|null */
     private function getAuthenticatedCustomer(PDO $pdo): ?array
@@ -2401,7 +2747,7 @@ final class ApiController
                 p.featured_image,
                 pv.variant_label
              FROM cart_items ci
-             JOIN products p ON p.id = ci.product_id
+             LEFT JOIN products p ON p.id = ci.product_id
              LEFT JOIN product_variants pv ON pv.id = ci.variant_id
              WHERE ci.cart_id = :cart_id
              ORDER BY ci.created_at DESC'
@@ -2415,7 +2761,8 @@ final class ApiController
             $subtotal += (float)$item['line_total'];
             $itemCount += (int)$item['quantity'];
         }
-
+$deliveryFee = 0; // 
+//$deliveryFee = 60; // TODO: make dynamic based on pincode (future)
         $discountTotal = 0.0;
         $couponData = null;
         $couponSession = $_SESSION['applied_coupon'] ?? null;
@@ -2443,7 +2790,7 @@ final class ApiController
             }
         }
 
-        $grandTotal = round(max(0.0, $subtotal - $discountTotal), 2);
+        $grandTotal = round(max(0.0, $subtotal - $discountTotal + $deliveryFee), 2);
 
         return [
             'cart_id' => $cartId,
@@ -2451,8 +2798,10 @@ final class ApiController
             'items' => $items,
             'subtotal' => round($subtotal, 2),
             'discount_total' => $discountTotal,
+            'delivery_fee' => $deliveryFee,
             'grand_total' => $grandTotal,
             'coupon' => $couponData,
+            
         ];
     }
 
@@ -2484,14 +2833,26 @@ final class ApiController
                 return ['ok' => false, 'message' => 'Delivery unavailable for this pincode'];
             }
 
-            $distanceKm = (float)$pin['approx_distance_km'];
-            $slabStmt = $pdo->prepare('SELECT * FROM delivery_distance_slabs WHERE :distance >= min_km AND :distance <= max_km LIMIT 1');
-            $slabStmt->execute(['distance' => $distanceKm]);
-            $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
-            if (!$slab || (int)$slab['is_available'] !== 1) {
-                return ['ok' => false, 'message' => 'Delivery outside service radius unless manually approved'];
-            }
-            $deliveryFee = (float)$slab['delivery_fee'];
+           $distanceKm = (float)$pin['approx_distance_km'];
+
+$slabStmt = $pdo->prepare('
+SELECT * FROM delivery_distance_slabs 
+WHERE :distance >= min_km AND :distance <= max_km
+LIMIT 1
+');
+
+$slabStmt->execute([
+    'distance1' => $distanceKm,
+    'distance2' => $distanceKm
+]);
+
+$slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$slab || (int)$slab['is_available'] !== 1) {
+    return ['ok' => false, 'message' => 'Delivery outside service radius unless manually approved'];
+}
+
+$deliveryFee = (float)$slab['delivery_fee'];
         }
 
         return [
@@ -2506,5 +2867,273 @@ final class ApiController
     {
         return strtoupper($prefix) . '-' . date('Ymd') . '-' . random_int(100000, 999999);
     }
+
+
+
+ public function sendOtp(): void
+{
+    error_reporting(E_ALL);
+ini_set('display_errors', 1);
+  
+      $pdo = self::db();
+    if (!$pdo) return;
+    
+   $input = $this->readJsonInput();
+    $email = trim((string)($input['email'] ?? ''));
+    
+
+    // ✅ validation (IMPORTANT)
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        Response::json([
+            'success' => false,
+            'message' => 'Valid email required'
+        ], 422);
+        return;
+    }
+
+  
+
+    // 🔥 generate OTP
+    $otp = random_int(100000, 999999);
+    $expiresAt = date('Y-m-d H:i:s', time() + 300);
+   // MailService::sendOtp($email, $otp);
+
+    // 🔥 debug log (optional but useful)
+    error_log("EMAIL RECEIVED: " . $email);
+    error_log("OTP GENERATED: " . $otp);
+
+    // 🔥 delete old OTP
+    $pdo->prepare("DELETE FROM otp_verifications WHERE email = :email")
+       ->execute(['email' => $email]);
+
+    // 🔥 insert new OTP
+    $stmt = $pdo->prepare("
+        INSERT INTO otp_verifications (email, otp, expires_at)
+        VALUES (:email, :otp, :expires_at)
+    ");
+
+    $stmt->execute([
+        'email' => $email,
+        'otp' => $otp,
+        'expires_at' => $expiresAt
+    ]);
+// 🔥 ADD TRY-CATCH HERE
+try {
+    MailService::sendOtp($email, $otp);
+} catch (\Throwable $e) {
+    Response::json([
+        'success' => false,
+        'message' => $e->getMessage()
+    ], 500);
+    return;
 }
 
+// ✅ response
+Response::json([
+    'success' => true,
+    'message' => 'OTP sent to email'
+]);
+}
+
+
+public function verifyOtp(): void
+{
+    $input = $this->readJsonInput();
+
+    $email = trim((string)($input['email'] ?? ''));
+    $otp = trim((string)($input['otp'] ?? ''));
+    $name = trim((string)($input['name'] ?? ''));
+
+    if (!$email || !$otp) {
+        Response::json([
+            "success" => false,
+            "message" => "Email and OTP required"
+        ], 422);
+        return;
+    }
+
+    $pdo = self::db();
+    if (!$pdo) return;
+
+    $stmt = $pdo->prepare("
+        SELECT * FROM otp_verifications 
+        WHERE email = :email 
+        AND otp = :otp 
+        AND expires_at > NOW()
+        LIMIT 1
+    ");
+
+    $stmt->execute([
+        'email' => $email,
+        'otp' => $otp
+    ]);
+
+    $otpRow = $stmt->fetch();
+
+    if (!$otpRow) {
+        Response::json([
+            "success" => false,
+            "message" => "Invalid or expired OTP"
+        ], 401);
+        return;
+    }
+
+    // ✅ user create/get
+    $stmt = $pdo->prepare("SELECT id FROM users WHERE email = :email LIMIT 1");
+    $stmt->execute(['email' => $email]);
+    $user = $stmt->fetch();
+
+    if ($user) {
+        $userId = $user['id'];
+        // ✅ ADD THIS (safe)
+if ($name !== '') {
+    $pdo->prepare("UPDATE users SET full_name = :name WHERE id = :id")
+        ->execute([
+            'name' => $name,
+            'id' => $userId
+        ]);
+}
+    } else {
+       // $stmt = $pdo->prepare("INSERT INTO users (email) VALUES (:email)");
+       $stmt = $pdo->prepare("INSERT INTO users (email, full_name) VALUES (:email, :name)");
+$stmt->execute([
+    'email' => $email,
+    'name' => $name !== '' ? $name : 'Guest User'
+]);
+   $userId = (int)$pdo->lastInsertId(); // ✅ FIX
+      //  $stmt->execute(['email' => $email]);
+      //  $userId = $pdo->lastInsertId();
+    }
+
+    // ✅ session
+    $_SESSION['user_id'] = $userId;
+
+    $_SESSION['user_role'] = 'customer';
+    $_SESSION['otp_verified'] = true;
+
+    // attach cart
+    $sessionId = session_id();
+    //$pdo->prepare("UPDATE carts SET user_id = :user_id WHERE session_id = :session_id")
+   // attach cart (FIXED VERSION 🔥)
+
+
+// 1. guest cart शोध
+// 🔥 attach + merge cart properly
+
+$sessionId = session_id();
+
+// ✅ guest cart
+$stmt = $pdo->prepare("
+    SELECT id FROM carts 
+    WHERE session_id = :session_id 
+    LIMIT 1
+");
+$stmt->execute(['session_id' => $sessionId]);
+$guestCartId = (int)($stmt->fetchColumn() ?: 0);
+
+// ✅ user cart
+$stmt = $pdo->prepare("
+    SELECT id FROM carts 
+    WHERE user_id = :user_id 
+    LIMIT 1
+");
+$stmt->execute(['user_id' => $userId]);
+$userCartId = (int)($stmt->fetchColumn() ?: 0);
+
+if ($guestCartId > 0) {
+
+    if ($userCartId > 0) {
+        // 🔥 MERGE ITEMS (MAIN FIX)
+        $pdo->prepare("
+            UPDATE cart_items 
+            SET cart_id = :user_cart_id 
+            WHERE cart_id = :guest_cart_id
+        ")->execute([
+            'user_cart_id' => $userCartId,
+            'guest_cart_id' => $guestCartId
+        ]);
+    } else {
+        // 🔥 convert guest cart → user cart
+        $pdo->prepare("
+            UPDATE carts 
+            SET user_id = :user_id 
+            WHERE id = :guest_cart_id
+        ")->execute([
+            'user_id' => $userId,
+            'guest_cart_id' => $guestCartId
+        ]);
+    }
+}
+
+
+    // delete OTP
+    $pdo->prepare("DELETE FROM otp_verifications WHERE email = :email")
+        ->execute(['email' => $email]);
+
+    Response::json([
+        "success" => true,
+        "message" => "Email OTP verified"
+    ]);
+}
+
+
+
+
+public function mediaUpload(): void
+{
+    error_reporting(E_ALL);
+    ini_set('display_errors', 1);
+
+    if (!isset($_FILES['file']) || $_FILES['file']['error'] !== 0) {
+        Response::json([
+            'success' => false,
+            'message' => 'No file received or upload error'
+        ], 400);
+        return;
+    }
+
+    $file = $_FILES['file'];
+
+    $allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'video/mp4'
+    ];
+
+  $mimeType = $_FILES['file']['type'] ?? '';
+
+    if (!in_array($mimeType, $allowedTypes)) {
+        Response::json([
+            'success' => false,
+            'message' => 'Invalid file type: ' . $mimeType
+        ], 400);
+        return;
+    }
+
+    $uploadDir = __DIR__ . '/../../public/uploads/';
+
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0777, true);
+    }
+
+    $fileName = time() . '_' . basename($file['name']);
+    $targetPath = $uploadDir . $fileName;
+
+    if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
+        Response::json([
+            'success' => false,
+            'message' => 'Failed to move file'
+        ], 500);
+        return;
+    }
+
+    Response::json([
+        'success' => true,
+        'data' => [
+            'url' => '/uploads/' . $fileName
+        ]
+    ]);
+
+}
+}

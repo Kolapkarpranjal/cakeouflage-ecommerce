@@ -157,108 +157,546 @@ if (empty($bestsellerProducts)) {
     ];
 }
 
-$homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
-    [
-        'name' => 'Priya Mehta',
-        'role' => 'Birthday Order',
-        'text' => 'The cake looked premium, travelled perfectly, and tasted even better than it looked.',
-        'initial' => 'P',
-    ],
-    [
-        'name' => 'Rohan Thakkar',
-        'role' => 'Anniversary Surprise',
-        'text' => 'Minimal design, great finish, on-time delivery. Exactly the kind of bakery experience we wanted.',
-        'initial' => 'R',
-    ],
+$homeTestimonials = [
+  [
+    'name' => 'ID. Manali Shadija',
+    'role' => 'Birthday Order',
+    'text' => 'I’m so happy to have received the cake exactly as ordered — my friends absolutely loved it! ❤️
+Even though I’m not a chocolate fan, I couldn’t resist this one — the flavours and buttercream were simply divine.',
+    'initial' => 'M',
+  ],
+  [
+    'name' => 'Vishakha',
+    'role' => 'Anniversary Surprise',
+    'text' => 'Ansh, the cake was superb!!!
+It was so yummy...
+My husband just loved it! 
+The presentation, flavour, everything was just too good and exactly how I thought it should be...
+Superb...
+Thanks for making our day so special🥰👍🏻👍🏻👍🏻
+.',
+    'initial' => 'V',
+  ],
+  [
+    'name' => 'Sahil Pahade',
+    'role' => 'Engagement Cake',
+    'text' => 'We ordered a delicious chocolate truffle cake from Mr. Ansh Mehra and his mother. The cake was excellent in taste and quality. They are both extremely polite, possess outstanding communication skills, and provide exceptional service.',
+    'initial' => 'S',
+  ],
+  [
+    'name' => 'sayee',
+    'role' => 'Custom Order',
+    'text' => 'I first tried their cakes at an exhibition and absolutely loved them! Later, I placed a last-minute order, and within a day, they delivered a stunning cake exactly as requested. The taste was incredible—so fresh with the perfect level of sweetness. Everyone couldn’t stop raving about it! Highly recommend for both beautiful presentation and exceptional flavor.',
+    'initial' => 'S',
+  ],
+  [
+    'name' => 'Neha Shah',
+    'role' => 'Baby Shower Cake',
+    'text' => 'Soft, beautiful, and perfectly themed. Highlight of our event!',
+    'initial' => 'N',
+  ],
+  [
+    'name' => 'Rahul Patil',
+    'role' => 'Corporate Order',
+    'text' => 'Clean design, premium finish, and timely delivery.',
+    'initial' => 'R',
+  ],
+];
+
+$cakeGallery = [
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/gallery.jpeg',
+    'title' => 'Wedding Elegance',
+    'class' => 'is-feature',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/birthday.jpeg',
+    'title' => 'Birthday Moments',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/babyshower.jpeg',
+    'title' => 'Baby Shower',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/corporate.jpeg',
+    'title' => 'Corporate Celebrations',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/pestal.jpeg',
+    'title' => 'Pastel Themes',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/classic.jpeg',
+    'title' => 'Classic Celebration',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/chocolate.jpeg',
+    'title' => 'Chocolate Statements',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/softpink.jpeg',
+    'title' => 'Soft Pink Finish',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/signaturelayer.jpeg',
+    'title' => 'Signature Layers',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/theme.jpeg',
+    'title' => 'Berry Notes',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/mango.jpeg',
+    'title' => 'Black Forest Luxe',
+    'class' => '',
+  ],
+  [
+    'image' => $baseUrl . '/client/assets/images/gallery/cartoon.jpeg',
+    'title' => 'Cartoon',
+    'class' => '',
+  ],
+   [
+    'image' => $baseUrl . '/client/assets/images/gallery/birthday2.jpeg',
+    'title' => 'Birthday',
+    'class' => '',
+  ],
+   [
+    'image' => $baseUrl . '/client/assets/images/gallery/theme2.jpeg',
+    'title' => 'Theme',
+    'class' => '',
+  ],
 ];
 ?>
+<?php
+$conn = new mysqli("localhost", "root", "", "cakeouflage");
 
-<section class="home-hero" aria-label="Cakeouflage hero">
-  <div class="home-hero__media" aria-hidden="true">
-    <video
-      class="home-hero__video"
-      autoplay
-      muted
-      loop
-      playsinline
-      preload="metadata"
-      poster="<?= htmlspecialchars($homeAssetBase . '/hero-poster.svg', ENT_QUOTES, 'UTF-8') ?>"
-    >
-      <source src="<?= $baseUrl ?>/client/assets/images/intro.mp4" type="video/mp4">
-    </video>
-  </div>
-  <div class="home-hero__overlay"></div>
+$res = $conn->query("
+  SELECT * FROM banners 
+  WHERE placement = 'home_mid' 
+  LIMIT 1
+");
 
-  <div class="container home-hero__inner">
-    <div class="home-hero__copy" data-animate="fade-up">
-      
-      <h1 class="home-hero__title">Handcrafted patisserie </h1>
-      <p class="home-hero__subtitle">
-     We bake sweet wonderful happy memories
-      </p>
+$banner = $res->fetch_assoc();
+?>
+<section class="home-hero-editorial" aria-label="Homepage hero">
+  <video class="home-hero-editorial__video" autoplay muted loop playsinline preload="auto" webkit-playsinline>
+    <source src="/Cakeouflage-E-commerce/public<?= $banner['image_url']; ?>" type="video/mp4">
+  </video>
 
-   <?php /*
-     <div class="home-hero__actions">
-        <a href="<?= $baseUrl ?>/shop" class="btn btn--primary btn--lg">Order a Cake</a>
-        <a href="<?= $baseUrl ?>/custom-cake-inquiry" class="btn btn--secondary btn--lg">Design Custom Cake</a>
-      </div>
-
-
-      <div class="home-hero__chips" aria-label="Highlights">
-        <span>Same-day delivery in Nashik</span>
-        <span>Eggless options available</span>
-        <span>Customised celebration designs</span>
-      </div>
-      */ ?>
-    </div>
-   <?php /*
-    <div class="home-hero__rail" data-animate="fade-in">
-      <article class="hero-photo-card hero-photo-card--top">
-        <div class="hero-photo-card__media">
-          <img src="<?= htmlspecialchars($homeAssetBase . '/hero-frame-1.svg', ENT_QUOTES, 'UTF-8') ?>" alt="Cakeouflage celebration cake" loading="eager" onerror="this.remove()">
-        </div>
-        
-        <div class="hero-photo-card__body">
-          <span class="hero-photo-card__label">Signature Finish</span>
-          <strong>Editorial-style cakes for modern celebrations</strong>
-        </div>
-      </article>
-
-      <article class="hero-photo-card hero-photo-card--bottom">
-        <div class="hero-photo-card__media">
-          <img src="<?= htmlspecialchars($homeAssetBase . '/hero-frame-2.svg', ENT_QUOTES, 'UTF-8') ?>" alt="Close detail of Cakeouflage piping work" loading="lazy" onerror="this.remove()">
-        </div>
-        <div class="hero-photo-card__body">
-          <span class="hero-photo-card__label">Hand-finished Daily</span>
-          <strong>Built for birthdays, weddings, gifting, and intimate events</strong>
-        </div>
-      </article>
-    </div>
-     */ ?>
+  <div class="home-hero-editorial__title-wrap">
+    <h1 id="heroTitle" class="home-hero-editorial__title"><?= $banner['title'] ?></h1>
   </div>
 
+  <div class="home-hero-editorial__bottom">
+    <span id="heroSubtitle" class="home-hero-editorial__subtitle"><?= $banner['subtitle'] ?? 'Premium Cakes'; ?></span>
+    <a href="<?= $baseUrl ?>/shop" class="home-hero-editorial__btn">SHOP</a>
+  </div>
+
+  <div class="home-hero-editorial__fade" aria-hidden="true"></div>
+</section>
+
+<script>
+  const heroVideo = document.querySelector('.home-hero-editorial__video');
+  if (heroVideo) {
+    const startHeroVideo = () => {
+      const attempt = heroVideo.play();
+      if (attempt && typeof attempt.catch === 'function') {
+        attempt.catch(() => {});
+      }
+    };
+
+    ['loadeddata', 'canplay', 'canplaythrough'].forEach((eventName) => {
+      heroVideo.addEventListener(eventName, startHeroVideo);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        startHeroVideo();
+      }
+    });
+
+    startHeroVideo();
+  }
+</script>
+<section class="about-chef-split" aria-label="About the Chef">
+  <div class="container about-chef-split__grid">
+    <div class="about-chef-split__media">
+   <video 
+  class="about-chef-split__video"
+  autoplay 
+  muted 
+  loop 
+  playsinline 
+    webkit-playsinline
+  preload="auto"
+  poster="/Cakeouflage-E-commerce/client/assets/images/video/thumbnail.png"
+>
+  <source src="/Cakeouflage-E-commerce/client/assets/video/abouthero.mp4" type="video/mp4">
+</video>
+    </div>
+
+    <article class="about-chef-split__card">
+      <h2 class="about-chef-split__title">Chef Ansh Mehra</h2>
+      <p class="about-chef-split__quote">"A cake should carry emotion first, design second, and flavour forever."</p>
+
+      <ul class="about-chef-split__timeline" aria-label="Chef journey timeline">
+        <li><strong>2017</strong> Cakeouflage began as a mother-son passion project.</li>
+        <li><strong>2021</strong> Joined the Academy of Pastry & Culinary Arts, Mumbai for professional pastry training.</li>
+        <li><strong>2022</strong> Joined Oberoi Trident to gain luxury hospitality experience.</li>
+        <li><strong>2023</strong> Returned to Nashik to expand Cakeouflage.</li>
+         <li><strong>2025</strong> Opened Nashik’s first bespoke cake studio.</li>
+        <li><strong>Today</strong> Crafting elegant cakes for every celebration.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<script>
+  const video = document.querySelector(".about-chef-split__video");
+
+  if (video) {
+    video.muted = true;
+    video.defaultMuted = true;
+
+    const playVideo = () => {
+      video.play().catch(() => {});
+    };
+
+    // Restart slightly before the last frame to avoid black flashes on loop.
+    const seamlessLoop = () => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      if (video.currentTime >= video.duration - 0.08) {
+        video.currentTime = 0.01;
+        playVideo();
+      }
+    };
+
+    video.addEventListener("loadeddata", playVideo);
+    video.addEventListener("canplay", playVideo);
+    video.addEventListener("timeupdate", seamlessLoop);
+    video.addEventListener("waiting", playVideo);
+    video.addEventListener("stalled", playVideo);
+
+    // fallback (in case browser delays)
+    setTimeout(playVideo, 300);
+  }
+</script>
+
+<!-- 
+
+<section class="specialities">
   <div class="container">
-    <div class="home-hero__metrics" aria-label="Brand metrics">
-      <div class="home-metric">
-        <strong>500+</strong>
-        <span>Celebrations served</span>
+
+   
+    <div class="specialities-header">
+      <span class="tag">OUR SPECIALITIES</span>
+      <h2>Crafted for Every Celebration</h2>
+      <p>Beautifully made cakes and desserts for life’s sweetest moments.</p>
+    </div>
+
+  
+    <div class="specialities-grid">
+
+
+      <div class="big-card">
+        <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587" alt="">
+        <div class="overlay"></div>
+
+        <div class="content">
+          <h3>Celebration Cakes</h3>
+          <p>Designed for birthdays, anniversaries & unforgettable moments.</p>
+          <a href="#" class="btn">Explore Cakes →</a>
+        </div>
       </div>
-      <div class="home-metric">
-        <strong>4.9/5</strong>
-        <span>Customer rating</span>
+
+    
+      <div class="side-cards">
+
+   
+        <div class="small-card">
+          <div class="text">
+            <div class="icon">🧁</div>
+            <h4>Cupcakes & Desserts</h4>
+            <p>Mini delights with maximum happiness.</p>
+          </div>
+          <div class="img-box">
+       <img src="/Cakeouflage-E-commerce/client/assets/images/cupcake.png">
+        </div>
+          <div class="arrow">→</div>
+        </div>
+
+ 
+        <div class="small-card">
+          <div class="text">
+            <div class="icon">🎂</div>
+            <h4>Custom Designs</h4>
+            <p>Tailored cakes that bring your ideas to life.</p>
+          </div>
+           <div class="img-box">
+        <img src="/Cakeouflage-E-commerce/client/assets/images/cake.png">
+          </div>
+          <div class="arrow">→</div>
+        </div>
+
+      
+        <div class="small-card">
+          <div class="text">
+            <div class="icon">🎁</div>
+            <h4>Premium Gifting</h4>
+            <p>Elegant hampers & boxes for every occasion.</p>
+          </div>
+           <div class="img-box">
+        <img src="/Cakeouflage-E-commerce/client/assets/images/gift.png">
       </div>
-      <div class="home-metric">
-        <strong>Eggless</strong>
-        <span>Available across popular ranges</span>
+          <div class="arrow">→</div>
+        </div>
+
       </div>
-      <div class="home-metric">
-        <strong>Same-day</strong>
-        <span>Delivery for eligible Nashik orders</span>
-      </div>
+
     </div>
   </div>
 </section>
 
+<section class="discover-section">
+  <div class="discover-content">
+    <h2>Crafted with Passion, Baked to Perfection</h2>
+    <p>Every cake is made fresh, designed with care, and delivered with love.</p>
+    
+    <a href="<?= $baseUrl ?>/about" class="discover-btn">
+      Discover More
+    </a>
+    <div class="menu-circle-wrap">
+ <a href="/Cakeouflage-E-commerce/client/assets/menu/menu.pdf"  class="menu-circle-btn" target="_blank">
+
+    
+    <span class="icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"
+              stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14 2v6h6"
+              stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+
+  
+    <span class="text">View Menu</span>
+
+  </a>
+</div>
+  </div>
+  
+</section>
+-->
+<!-- ── Healthy by Cakeouflage ── -->
+<section class="healthy-section" aria-label="Health by Cakeouflage">
+  <video class="healthy-section__video" autoplay muted loop playsinline preload="auto">
+    <source src="/Cakeouflage-E-commerce/client/assets/video/Healthcake.mp4" type="video/mp4">
+  </video>
+
+  <div class="healthy-section__inner container">
+    <h2 class="healthy-heading">Healthy by Cakeouflage</h2>
+  </div>
+</section>
+
+<!-- ── Custom Cake Categories ── -->
+<section class="cake-categories-section">
+  <div class="container">
+
+    <div class="cake-categories__header">
+      <span class="cake-categories__label">Our Specialities</span>
+      <h2 class="cake-categories__title">Designed for Every Celebration</h2>
+      <p class="cake-categories__sub">From intimate birthdays to grand corporate events — every cake crafted with heart.</p>
+    </div>
+
+    <div class="cake-categories__grid">
+
+      <!-- Wedding Cakes -->
+<a href="<?= $baseUrl ?>/custom-cake-inquiry" class="cake-cat-card">
+  <div class="cake-cat-card__media">
+    <img
+      src="/Cakeouflage-E-commerce/client/assets/images/showcase/wedding.jpg"
+      alt="Wedding Cakes"
+      loading="lazy"
+    >
+    <div class="cake-cat-card__overlay"></div>
+   
+  </div>
+  <div class="cake-cat-card__body">
+    <h3 class="cake-cat-card__name">Wedding Cakes</h3>
+    <p class="cake-cat-card__desc">Tiered elegance and floral artistry for your most special day.</p>
+ <span class="cake-cat-card__link">Explore <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </div>
+</a>
+
+      <!-- Birthday & Anniversary -->
+      <a href="<?= $baseUrl ?>/custom-cake-inquiry" class="cake-cat-card">
+        <div class="cake-cat-card__media">
+          <img
+           src="/Cakeouflage-E-commerce/client/assets/images/showcase/birthday.jpg"
+            alt="Birthday & Anniversary Cakes"
+            loading="lazy"
+          >
+          <div class="cake-cat-card__overlay"></div>
+             <!--   <span class="cake-cat-card__badge">Most Loved</span> -->
+        
+        </div>
+        <div class="cake-cat-card__body">
+          <h3 class="cake-cat-card__name">Birthday &amp; Anniversary</h3>
+          <p class="cake-cat-card__desc">Celebratory cakes that make every milestone unforgettable.</p>
+          <span class="cake-cat-card__link">Explore <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </a>
+
+      <!-- Baby Shower -->
+   <a href="<?= $baseUrl ?>/custom-cake-inquiry" class="cake-cat-card">
+        <div class="cake-cat-card__media">
+          <img
+            src="/Cakeouflage-E-commerce/client/assets/images/showcase/babyshower.jpg"
+            alt="Baby Shower Cakes"
+            loading="lazy"
+          >
+          <div class="cake-cat-card__overlay"></div>
+       
+        </div>
+        <div class="cake-cat-card__body">
+          <h3 class="cake-cat-card__name">Baby Shower</h3>
+          <p class="cake-cat-card__desc">Soft pastel designs and charming themes for precious arrivals.</p>
+          <span class="cake-cat-card__link">Explore <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </a>
+
+      <!-- Corporate Cakes -->
+<a href="<?= $baseUrl ?>/custom-cake-inquiry" class="cake-cat-card">
+        <div class="cake-cat-card__media">
+          <img
+            src="/Cakeouflage-E-commerce/client/assets/images/showcase/corporate.jpg"
+            alt="Corporate Cakes"
+            loading="lazy"
+          >
+          <div class="cake-cat-card__overlay"></div>
+      
+        </div>
+        <div class="cake-cat-card__body">
+          <h3 class="cake-cat-card__name">Corporate Cakes</h3>
+          <p class="cake-cat-card__desc">Branded, polished cakes for corporate events, launches &amp; gifting.</p>
+          <span class="cake-cat-card__link">Explore <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </a>
+
+    </div>
+    <div class="cake-categories__dots" id="cakeCategoriesDots" aria-label="Category slider pagination"></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const mobileQuery = window.matchMedia('(max-width: 767px)');
+  const slider = document.querySelector('.cake-categories__grid');
+  const dotsWrap = document.getElementById('cakeCategoriesDots');
+  if (!slider || !dotsWrap) return;
+
+  function initMobileSlider() {
+    if (!mobileQuery.matches) {
+      dotsWrap.innerHTML = '';
+      return;
+    }
+
+    const cards = Array.from(slider.querySelectorAll('.cake-cat-card'));
+    if (!cards.length) {
+      dotsWrap.innerHTML = '';
+      return;
+    }
+
+    dotsWrap.innerHTML = '';
+
+    const dots = cards.map(function (_, index) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'cake-categories__dot' + (index === 0 ? ' is-active' : '');
+      dot.setAttribute('aria-label', 'Go to slide ' + (index + 1));
+      dot.addEventListener('click', function () {
+        const card = cards[index];
+        slider.scrollTo({ left: card.offsetLeft, behavior: 'smooth' });
+      });
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    let ticking = false;
+    const setActive = function () {
+      const sliderCenter = slider.scrollLeft + slider.clientWidth / 2;
+      let activeIndex = 0;
+      let minDistance = Infinity;
+
+      cards.forEach(function (card, idx) {
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const distance = Math.abs(cardCenter - sliderCenter);
+        if (distance < minDistance) {
+          minDistance = distance;
+          activeIndex = idx;
+        }
+      });
+
+      dots.forEach(function (dot, idx) {
+        dot.classList.toggle('is-active', idx === activeIndex);
+      });
+    };
+
+    slider.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        setActive();
+        ticking = false;
+      });
+    }, { passive: true });
+
+    setActive();
+  }
+
+  initMobileSlider();
+  window.addEventListener('resize', initMobileSlider);
+})();
+</script>
+
+<section class="cake-gallery-intro" aria-label="Gallery Heading">
+  <div class="container">
+    <div class="cake-gallery-intro__header">
+      <span class="cake-gallery-intro__label">GALLERY</span>
+      <h2 class="cake-gallery-intro__title">Our Signature Creations</h2>
+    </div>
+  </div>
+</section>
+
+<section class="cake-gallery-section" aria-label="Cake Gallery">
+  <div class="container">
+    <div class="cake-gallery__grid">
+      <?php foreach ($cakeGallery as $item): ?>
+        <article class="cake-gallery__card <?= htmlspecialchars((string)($item['class'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+          <img
+            src="<?= htmlspecialchars((string)$item['image'], ENT_QUOTES, 'UTF-8') ?>"
+            alt="<?= htmlspecialchars((string)$item['title'], ENT_QUOTES, 'UTF-8') ?>"
+            loading="lazy"
+          >
+          <div class="cake-gallery__overlay">
+            <span><?= htmlspecialchars((string)$item['title'], ENT_QUOTES, 'UTF-8') ?></span>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<?php /*
 <section class="home-section home-section--collections" aria-label="Signature collections">
   <div class="container">
     <div class="home-section-heading home-section-heading--split">
@@ -293,6 +731,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 </section>
+*/ ?>
  <?php /*
 <section class="home-section home-section--story" aria-label="Craft story">
   <div class="container home-story">
@@ -341,38 +780,7 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
   </div>
 </section>
 */ ?>
-<section class="home-section home-section--showcase section--tinted" aria-label="Custom cake showcase">
-  <div class="container">
-    <div class="home-section-heading">
-      <span class="home-kicker">Custom Cake Showcase</span>
-      <h2>Use the homepage to present signature styles, not just generic promises.</h2>
-      <p>
-        These cards should eventually use your best real photos. The structure is ready now,
-        and the design still holds together until media is uploaded.
-      </p>
-    </div>
 
-    <div class="showcase-grid">
-      <?php foreach ($customShowcase as $item): ?>
-        <article class="showcase-card">
-          <div class="showcase-card__media">
-            <img
-              src="<?= htmlspecialchars((string)$item['image'], ENT_QUOTES, 'UTF-8') ?>"
-              alt="<?= htmlspecialchars((string)$item['title'], ENT_QUOTES, 'UTF-8') ?>"
-              loading="lazy"
-              onerror="this.remove()"
-            >
-          </div>
-          <div class="showcase-card__body">
-            <h3><?= htmlspecialchars((string)$item['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-            <p><?= htmlspecialchars((string)$item['copy'], ENT_QUOTES, 'UTF-8') ?></p>
-            <a href="/custom-cake-inquiry" class="showcase-card__link">Start an enquiry</a>
-          </div>
-        </article>
-      <?php endforeach; ?>
-    </div>
-  </div>
-</section>
  <?php /*
 <section class="home-section home-section--products" aria-label="Bestsellers">
   <div class="container">
@@ -498,107 +906,121 @@ $homeTestimonials = !empty($testimonials) ? array_slice($testimonials, 0, 2) : [
     </div>
   </div>
 */ ?>
-<section style="padding:80px 20px; background:#F8D8DE;">
+<section class="testimonial-section">
 
-  <div style="max-width:1100px; margin:auto; text-align:center;">
+  <div class="container">
 
-    <!-- Heading -->
-    <h2 style="
-      color:#80001F;
-      font-size:32px;
-      margin-bottom:10px;
-      font-weight:600;
-    ">
-      Sweet Words from Our Customers
-    </h2>
+    <h2>Sweet Words from Our Customers</h2>
+    <p>Every cake tells a story — here’s what our clients say 💕</p>
 
-    <p style="color:#80001F; opacity:0.7; margin-bottom:50px;">
-      Every cake tells a story — here’s what our clients say 💕
-    </p>
+    <div class="testimonial-slider">
 
-    <!-- Grid -->
-    <div style="
-      display:grid;
-      grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
-      gap:25px;
-    ">
+      <div class="testimonial-track">
 
-      <?php foreach ($homeTestimonials as $quote): ?>
+        <?php foreach ($homeTestimonials as $quote): ?>
 
-        <div style="
-          background:#F1F1F1;
-          border-radius:20px;
-          padding:25px;
-          text-align:left;
-          transition:0.3s;
-          box-shadow:0 8px 20px rgba(128,0,31,0.08);
-        "
-        onmouseover="this.style.transform='translateY(-6px)'"
-        onmouseout="this.style.transform='translateY(0)'"
-        >
+          <div class="testimonial-card">
+            <div class="card-inner">
 
-          <!-- Quote -->
-          <p style="
-            color:#333;
-            font-size:15px;
-            line-height:1.6;
-            margin-bottom:20px;
-          ">
-            “<?= htmlspecialchars((string)$quote['text'], ENT_QUOTES, 'UTF-8') ?>”
-          </p>
+              <div class="quote-icon">“</div>
 
-          <!-- Author -->
-          <div style="display:flex; align-items:center; gap:12px;">
+              <p class="text">
+                <?= htmlspecialchars((string)$quote['text'], ENT_QUOTES, 'UTF-8') ?>
+              </p>
 
-            <div style="
-              width:45px;
-              height:45px;
-              border-radius:50%;
-              background:#80001F;
-              display:flex;
-              align-items:center;
-              justify-content:center;
-              color:#fff;
-              font-weight:bold;
-              font-size:16px;
-            ">
-              <?= htmlspecialchars(strtoupper(substr((string)($quote['initial'] ?? $quote['name'] ?? 'C'), 0, 1)), ENT_QUOTES, 'UTF-8') ?>
+              <div class="user">
+                <div class="avatar">
+                  <?= htmlspecialchars(strtoupper(substr((string)($quote['name'] ?? 'C'), 0, 1)), ENT_QUOTES, 'UTF-8') ?>
+                </div>
+
+                <div>
+                  <h4><?= htmlspecialchars((string)($quote['name'] ?? 'Customer'), ENT_QUOTES, 'UTF-8') ?></h4>
+                  <span><?= htmlspecialchars((string)($quote['role'] ?? 'Happy Client'), ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
+              </div>
+
             </div>
-
-            <div>
-              <strong style="color:#80001F;">
-                <?= htmlspecialchars((string)($quote['name'] ?? 'Cakeouflage customer'), ENT_QUOTES, 'UTF-8') ?>
-              </strong>
-              <br>
-              <small style="color:#555;">
-                <?= htmlspecialchars((string)($quote['role'] ?? 'Customer'), ENT_QUOTES, 'UTF-8') ?>
-              </small>
-            </div>
-
           </div>
 
-        </div>
+        <?php endforeach; ?>
 
-      <?php endforeach; ?>
-
-    </div>
-
-  </div>
-
-</section>
-<section class="home-section home-section--cta" aria-label="Closing call to action">
-  <div class="container">
-    <div class="home-cta">
-      <span class="home-kicker home-kicker--light">Ready to Order</span>
-      <h2>Fresh visuals, demo products, and a cleaner buying path are now built in.</h2>
-      <p>
-        You can keep these dummy assets while the site is under review, then replace them section by
-        section with real bakery photography and launch-ready product media.
-      </p>
-      <div class="home-cta__actions">
-        <a href="/shop" class="btn btn--white btn--lg">Shop Now</a>
-        <a href="/contact" class="btn btn--outline btn--lg">Talk to Us</a>
       </div>
+
+      <div class="dots"></div>
+
     </div>
+
   </div>
+
 </section>
+
+
+<script>
+const track = document.querySelector('.testimonial-track');
+const cards = document.querySelectorAll('.testimonial-card');
+const dotsContainer = document.querySelector('.dots');
+
+let index = 0;
+
+function getVisibleCards() {
+  if (window.innerWidth <= 600) return 1;
+  if (window.innerWidth <= 900) return 2;
+  return 3;
+}
+
+let visibleCards = getVisibleCards();
+let totalSlides = Math.ceil(cards.length / visibleCards);
+
+/* DOTS */
+function createDots() {
+  dotsContainer.innerHTML = "";
+  totalSlides = Math.ceil(cards.length / visibleCards);
+
+  for (let i = 0; i < totalSlides; i++) {
+    let dot = document.createElement('span');
+
+    if (i === 0) dot.classList.add('active');
+
+    dot.addEventListener('click', () => {
+      index = i;
+      updateSlider();
+    });
+
+    dotsContainer.appendChild(dot);
+  }
+}
+
+/* SLIDE */
+function updateSlider() {
+  let move = index * (100 / visibleCards);
+  track.style.transform = `translateX(-${move}%)`;
+
+  document.querySelectorAll('.dots span').forEach((dot, i) => {
+    dot.classList.toggle('active', i === index);
+  });
+}
+
+/* AUTO */
+setInterval(() => {
+  index = (index + 1) % totalSlides;
+  updateSlider();
+}, 4000);
+
+/* RESIZE */
+window.addEventListener('resize', () => {
+  visibleCards = getVisibleCards();
+  createDots();
+  updateSlider();
+});
+
+/* INIT */
+createDots();
+updateSlider();
+</script>
+
+<script>
+if (window.innerWidth < 768) {
+  document.getElementById("heroTitle").style.fontSize = "28px";
+  document.getElementById("heroSubtitle").style.fontSize = "12px";
+}
+</script>

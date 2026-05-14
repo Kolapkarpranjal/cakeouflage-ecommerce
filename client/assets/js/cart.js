@@ -59,7 +59,9 @@ document.addEventListener("DOMContentLoaded", () => {
               <div>
                 <h3>${item.product_name}</h3>
                 <p class="text-muted">${item.variant_label || "Standard"}</p>
-                <a href="/product/${item.product_slug}" class="link-inline">View Product</a>
+               <a href="/Cakeouflage-E-commerce/product/${item.product_slug}" class="link-inline">
+  View Product
+</a>
               </div>
               <div class="cart-item__actions">
                 <input type="number" min="1" value="${item.quantity}" data-role="qty" />

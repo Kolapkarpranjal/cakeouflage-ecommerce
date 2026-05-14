@@ -325,6 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div>
               <h3 style="margin:0 0 6px 0">${item.order_number}</h3>
+              
               <p class="text-muted" style="margin:0">${item.order_status} | ${item.payment_status} | ${item.item_count} items</p>
             </div>
             <div style="text-align:right">
@@ -612,12 +613,81 @@ document.addEventListener("DOMContentLoaded", () => {
       drawerOverlay?.classList.add("is-open");
     };
 
+  // 🔥 STEP 1: GLOBAL STATUS FUNCTION (PASTE HERE)
+const getStatus = (status) => {
+  const map = {
+    pending: "confirmed",
+    confirmed: "confirmed",
+    preparing: "preparing",
+    delivered: "delivered"
+  };
+
+  return map[status] || "confirmed";
+};
+
+
+// 👇 तुझा existing code
+window.openOrderDrawer = async (orderId) => {
+  try {
+    const payload = await utils.apiGet(`/api/orders/${orderId}`);
+    const order = payload.data?.order || {};
+    const items = payload.data?.items || [];
+
+    // ✅ OUTSIDE HTML
+    const statusMap = {
+      pending: "confirmed",
+      confirmed: "confirmed",
+      preparing: "preparing",
+      delivered: "delivered"
+    };
+
+    drawerBody.innerHTML = `
+      <h3>${order.order_number}</h3>
+
+      <p>${order.customer_name || "Customer"}</p>
+      <p class="text-muted">📞 ${order.customer_phone || ""}</p>
+
+      <!-- ✅ STATUS BADGE -->
+      <span class="badge badge--${getStatus(order.order_status) || "confirmed"}">
+        ${getStatus(order.order_status) || "confirmed"}
+      </span>
+
+      <div class="drawer-box">
+        <div class="total">
+          Total: ${utils.formatInr(order.grand_total)}
+        </div>
+      </div>
+
+      <h4>💰 Price Details</h4>
+      <p>Subtotal: ${utils.formatInr(order.subtotal || 0)}</p>
+      <p>Delivery Fee: ${utils.formatInr(order.delivery_fee || 0)}</p>
+      <p><strong>Grand Total: ${utils.formatInr(order.grand_total || 0)}</strong></p>
+
+      <h4>🧁 Items</h4>
+      <ul>
+        ${items.map(i => `<li>${i.product_name_snapshot} x ${i.quantity}</li>`).join("")}
+      </ul>
+    `;
+
+    openDrawer();
+  } catch (error) {
+    alert(error.message);
+  }
+};
     drawerClose?.addEventListener("click", closeDrawer);
     drawerOverlay?.addEventListener("click", closeDrawer);
 
     try {
       const payload = await utils.apiGet("/api/orders");
       const items = payload.data?.items || [];
+      const params = new URLSearchParams(window.location.search);
+const successOrderId = params.get("order");
+
+if (params.get("success") === "1" && successOrderId) {
+  setTimeout(() => {
+    window.openOrderDrawer(successOrderId);
+  }, 300);
+}
 
       authGate.style.display = "none";
       if (!items.length) {
@@ -625,22 +695,37 @@ document.addEventListener("DOMContentLoaded", () => {
         container.innerHTML = "";
       } else {
         emptyState.style.display = "none";
-        container.innerHTML = items
-          .map((item) => `
-            <article class="card" style="margin-bottom:var(--space-3)">
-              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-                <div>
-                  <h3 style="margin:0 0 6px 0">${item.order_number}</h3>
-                  <p class="text-muted" style="margin:0">${item.order_status} | ${item.payment_status} | ${item.item_count} items</p>
-                </div>
-                <div style="text-align:right">
-                  <strong>${utils.formatInr(item.grand_total || 0)}</strong>
-                  <div style="margin-top:8px"><button class="btn btn--secondary btn--sm" type="button" data-view-order="${item.id}">View</button></div>
-                </div>
-              </div>
-            </article>
-          `)
-          .join("");
+    container.innerHTML = items
+  .map((item) => `
+    <article class="order-card">
+
+      <div class="order-top">
+        <div>
+          <h3 class="order-id">${item.order_number}</h3>
+          <div class="order-meta">
+           <span class="badge badge--${getStatus(item.order_status)}">
+  ${getStatus(item.order_status)}
+</span>
+            <span>📦 ${item.item_count} items</span>
+          </div>
+        </div>
+
+        <div class="order-right">
+          <strong class="order-price">${utils.formatInr(item.grand_total || 0)}</strong>
+          <button class="btn btn--primary btn--sm" data-view-order="${item.id}">
+            View
+          </button>
+        </div>
+
+      </div>
+
+      <div class="order-bottom">
+        <span>📅 ${item.created_at || "-"}</span>
+      </div>
+
+    </article>
+  `)
+  .join("");
       }
     } catch (error) {
       authGate.style.display = "block";
@@ -661,19 +746,48 @@ document.addEventListener("DOMContentLoaded", () => {
         const items = payload.data?.items || [];
         const timeline = payload.data?.timeline || [];
 
-        drawerBody.innerHTML = `
-          <h3>${order.order_number || "Order"}</h3>
-          <p class="text-muted">${order.order_status || "-"} | ${order.payment_status || "-"}</p>
-          <p><strong>Total:</strong> ${utils.formatInr(order.grand_total || 0)}</p>
-          <h4>Items</h4>
-          <ul>
-            ${items.map((item) => `<li>${item.product_name_snapshot} (${item.variant_snapshot || "standard"}) x ${item.quantity} - ${utils.formatInr(item.line_total || 0)}</li>`).join("")}
-          </ul>
-          <h4>Timeline</h4>
-          <ul>
-            ${timeline.map((step) => `<li>${step.step} - ${step.timestamp || "-"}</li>`).join("")}
-          </ul>
-        `;
+  drawerBody.innerHTML = `
+  <div class="order-drawer">
+
+    <h3>${order.order_number}</h3>
+
+    <div class="drawer-section">
+      <p><strong>${order.customer_name}</strong></p>
+      <p>📞 ${order.customer_phone}</p>
+     <span class="badge badge--${getStatus(order.order_status)}">
+  ${getStatus(order.order_status)}
+</span>
+    </div>
+
+    <div class="drawer-box">
+      <h4>💰 Price Details</h4>
+      <p>Subtotal: ${utils.formatInr(order.subtotal)}</p>
+      <p>Delivery: ${utils.formatInr(order.delivery_fee)}</p>
+      <p class="total">Total: ${utils.formatInr(order.grand_total)}</p>
+    </div>
+
+    <div class="drawer-section">
+      <h4>🧁 Items</h4>
+      ${items.map(i => `
+        <div class="item-row">
+          <span>${i.product_name_snapshot}</span>
+          <span>x${i.quantity}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="drawer-section">
+      <h4>📍 Order Timeline</h4>
+      <ul class="timeline">
+        <li>Order Created</li>
+        <li>Preparing</li>
+        <li>Out for Delivery</li>
+        <li>Delivered</li>
+      </ul>
+    </div>
+
+  </div>
+`;
         openDrawer();
       } catch (error) {
         window.alert(error.message);
@@ -1307,7 +1421,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   void renderShop();
    void renderProduct();
-  void initCheckout();
+  //void initCheckout();
   void initAccount();
   void initOrdersPage();
   void initWishlistPage();

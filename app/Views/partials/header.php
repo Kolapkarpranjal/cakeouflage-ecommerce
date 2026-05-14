@@ -51,23 +51,12 @@ foreach ($navTree as $root) {
 
 $customCakeActive = $currentPath === '/custom-cake-inquiry';
 ?>
-<div class="announcement-bar" id="announcementBar">
-  <div class="announcement-bar__inner container">
-    <div class="announcement-bar__items">
-      <span class="announcement-bar__item">Free delivery in Nashik for orders above ₹500</span>
-      <span class="announcement-bar__sep" aria-hidden="true">·</span>
-      <span class="announcement-bar__item">Same-day delivery available</span>
-      <span class="announcement-bar__sep" aria-hidden="true">·</span>
-      <span class="announcement-bar__item">Custom cakes on order</span>
-    </div>
-    <button class="announcement-bar__close" id="announcementClose" aria-label="Close announcement">×</button>
-  </div>
-</div>
+
 
 <header class="site-header" id="siteHeader">
   <div class="site-header__inner container">
   <a href="<?= $baseUrl ?>/" class="site-logo" aria-label="Cakeouflage home">
-<img src="/Cakeouflage-E-commerce/client/assets/images/logo.svg" >
+<img src="/Cakeouflage-E-commerce/client/assets/images/mainlogo.svg" >
 </a>
 
     <nav class="site-nav" aria-label="Primary navigation">
@@ -75,7 +64,10 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         <li class="site-nav__item">
           <a href="<?=$baseUrl?>/" class="site-nav__link<?= $currentPath === '/' ? ' is-active' : '' ?>">Home</a>
         </li>
-
+      
+           <li class="site-nav__item">
+          <a href="<?=$baseUrl?>/about" class="site-nav__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
+        </li>
         <?php if (!empty($navTree)): ?>
           <li class="site-nav__item site-nav__item--mega has-mega">
             <button
@@ -94,40 +86,42 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
 
             <div class="nav-mega" id="desktopCategoriesMenu" role="region" aria-label="Category navigation">
               <div class="nav-mega__inner">
-                <?php foreach ($navTree as $root): ?>
-                  <?php
-                    $rootUrl = catUrl((string) $root['slug']);
-                    $children = array_filter(
-                      $root['children'] ?? [],
-                      static function ($child): bool {
-                        return is_array($child) && (bool) ($child['is_active'] ?? false);
-                      }
-                    );
-                  ?>
-                  <div class="nav-mega__col">
-                    <a href="<?=$baseUrl . htmlspecialchars($rootUrl) ?>" class="nav-mega__heading">
-                      <?= htmlspecialchars((string) $root['name']) ?>
-                    </a>
+                <div class="nav-mega__content">
+                  <?php foreach ($navTree as $root): ?>
+                    <?php
+                      $rootUrl = catUrl((string) $root['slug']);
+                      $children = array_filter(
+                        $root['children'] ?? [],
+                        static function ($child): bool {
+                          return is_array($child) && (bool) ($child['is_active'] ?? false);
+                        }
+                      );
+                    ?>
+                    <div class="nav-mega__col">
+                      <a href="<?=$baseUrl . htmlspecialchars($rootUrl) ?>" class="nav-mega__heading">
+                        <?= htmlspecialchars((string) $root['name']) ?>
+                      </a>
 
-                    <?php if (!empty($children)): ?>
-                      <ul class="nav-mega__links">
-                        <?php foreach ($children as $child):?>
-                          <li>
-                            <a href="<?=$baseUrl . htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="nav-mega__link">
-                              <?= htmlspecialchars((string) $child['name']) ?>
-                            </a>
-                          </li>
-                        <?php endforeach; ?>
-                      </ul>
-                    <?php else: ?>
-                      <a href="<?= htmlspecialchars($rootUrl) ?>" class="nav-mega__link">Browse category</a>
-                    <?php endif; ?>
-                  </div>
-                <?php endforeach; ?>
+                      <?php if (!empty($children)): ?>
+                        <ul class="nav-mega__links">
+                          <?php foreach ($children as $child):?>
+                            <li>
+                              <a href="<?=$baseUrl . htmlspecialchars(catUrl((string) $child['slug'])) ?>" class="nav-mega__link">
+                                <?= htmlspecialchars((string) $child['name']) ?>
+                              </a>
+                            </li>
+                          <?php endforeach; ?>
+                        </ul>
+                      <?php else: ?>
+                        <a href="<?= $baseUrl . htmlspecialchars($rootUrl) ?>" class="nav-mega__link">Browse category</a>
+                      <?php endif; ?>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
 
                 <div class="nav-mega__footer">
                   <a href="<?=$baseUrl?>/shop" class="nav-mega__view-all">Browse all products</a>
-                  <a href="<?=$baseUrl?>/custom-cake-inquiry" class="btn btn--sm btn--primary">Custom cake inquiry</a>
+                  <a href="<?=$baseUrl?>/custom-cake-inquiry" class="btn btn--sm btn--primary">Build Your Own Cake</a>
                 </div>
               </div>
             </div>
@@ -139,14 +133,10 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
         <?php endif; ?>
 
         <li class="site-nav__item">
-          <a href="<?=$baseUrl?>/custom-cake-inquiry" class="site-nav__link<?= $customCakeActive ? ' is-active' : '' ?>">Custom Cakes</a>
+          <a href="<?=$baseUrl?>/custom-cake-inquiry" class="site-nav__link<?= $customCakeActive ? ' is-active' : '' ?>">Create your own Cake</a>
         </li>
-        <li class="site-nav__item">
-          <a href="<?=$baseUrl?>/about" class="site-nav__link<?= $currentPath === '/about' ? ' is-active' : '' ?>">About</a>
-        </li>
-        <li class="site-nav__item">
-          <a href="<?=$baseUrl?>/events" class="site-nav__link<?= strpos($currentPath, '/events') === 0 ? ' is-active' : '' ?>">Events</a>
-        </li>
+      
+       
         <li class="site-nav__item">
           <a href="<?=$baseUrl?>/contact" class="site-nav__link<?= $currentPath === '/contact' ? ' is-active' : '' ?>">Contact</a>
         </li>
@@ -154,12 +144,10 @@ $customCakeActive = $currentPath === '/custom-cake-inquiry';
     </nav>
 
     <div class="site-header__actions">
-      <button class="header-action-btn header-action-btn--desktop-only" id="searchToggle" type="button" aria-label="Search" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      </button>
-      <a href="<?= $baseUrl ?>/wishlist" class="header-action-btn header-action-btn--desktop-only" aria-label="Wishlist">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      </a>
+    
+      
+     
+      
       <a href="<?= $baseUrl ?>/account" class="header-action-btn header-action-btn--desktop-only" aria-label="Account">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </a>

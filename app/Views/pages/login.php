@@ -24,7 +24,7 @@
           </div>
         </label>
         <div class="auth-card__links-row">
-          <a href="/forgot-password" class="link text-sm">Forgot password?</a>
+        <a href="/Cakeouflage-E-commerce/forgot-password" class="link text-sm">Forgot password?</a>
         </div>
         <button class="btn btn--primary btn--lg btn--block" type="submit">Sign In</button>
         <p id="loginStatus" class="form-feedback" aria-live="polite"></p>
@@ -34,3 +34,54 @@
     </div>
   </div>
 </main>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const form = e.target;
+  const formData = new FormData(form);
+
+  const payload = {
+    email: formData.get("email"),
+    password: formData.get("password")
+  };
+
+  try {
+    const res = await fetch(window.BASE_URL + "/api/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload),
+      credentials: "include"
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+
+      const params = new URLSearchParams(window.location.search);
+      let redirect = params.get("redirect");
+
+      if (redirect) {
+        // ✅ FIXED logic
+        if (redirect.startsWith("http")) {
+          window.location.href = redirect;
+        } else {
+          window.location.href = window.BASE_URL + redirect;
+        }
+      } else {
+        window.location.href = window.BASE_URL + "/account";
+      }
+
+    } else {
+      document.getElementById("loginStatus").textContent = data.message || "Login failed";
+    }
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById("loginStatus").textContent = "Something went wrong";
+  }
+});
+</script>
